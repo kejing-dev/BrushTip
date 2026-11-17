@@ -125,6 +125,7 @@ class BtScene {
     private var frames = 0L
     private var lastFrameMs = 0L
     private var lastLogMs = 0L
+    private var lastSlowLogMs = 0L
     private var startMs = 0L
     private var diagDone = 0
 
@@ -387,7 +388,13 @@ class BtScene {
             if (built) {
                 stepStick(s, dt)
                 stepAim(s)
+                val t0 = SystemClock.elapsedRealtime()
                 render(s, now, dt)
+                val took = SystemClock.elapsedRealtime() - t0
+                if (took > 60 && now - lastSlowLogMs > 3000) {
+                    lastSlowLogMs = now
+                    BtLog.w("FRAME render took $took ms (tip ${brush?.lastUpdateMs} ms)")
+                }
             }
             stepPlates(s, now)
             work.run(if (slow) 1 else 2)

@@ -83,6 +83,9 @@ Every command goes through the same events as the window / plate keys. Each line
 
 ## Screenshot list (design `states[].qaCapture`)
 
+`tools/evidence.sh <serial>` runs the list below on a fresh install into `spatial-app-factory/apps/brush-tip/build/v010`.
+If a stale system "isn't responding" dialog is on screen (it survives the process), reboot the emulator first.
+
 Path to every state from a fresh install (`pm clear`, launch, wait for S01):
 
 - S01: launch. S16: `nodesk`. S07: `nodesk`, `continue`. S07b: `set 6`. S07c: `schools`.

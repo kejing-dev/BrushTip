@@ -37,15 +37,29 @@ internal fun paperRotation(f: PaperFrame): Quat4 {
     return Quat4.fromBasis(Vec3(r.x, 0f, r.z), Vec3.UP, Vec3(-a.x, 0f, -a.z))
 }
 
+/** One background thread for the overlay bitmaps and their textures (factory feedback: TextureResource.create blocks). */
+internal object TexWorker {
+    private val exec = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "bt-textures").apply { isDaemon = true } }
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun run(task: () -> Unit) = exec.execute { runCatching(task).onFailure { BtLog.e("TEX task failed: $it", it) } }
+
+    fun onMain(f: () -> Unit) = main.post(f)
+}
+
 /**
  * A bitmap on a flat quad lying on the paper (grid, outline, ink, imported page): a unit square scaled to [w] x [h] mm in
- * its parent's millimetre space, [lift] mm above the sheet. The texture is replaced through the work queue.
+ * its parent's millimetre space. The bitmap is painted and its texture created on [TexWorker] (TextureResource.create
+ * waits for the render thread: on the 1-2 fps emulator a few on the main thread mean an ANR, factory feedback
+ * 2026-11-11); only the material swap happens on the main thread. A newer key supersedes a pending one.
  */
-internal class PaperQuad(parent: Entity, meshes: BtMeshes, private val materials: BtMaterials, private val queue: WorkQueue, name: String) {
+internal class PaperQuad(parent: Entity, meshes: BtMeshes, private val materials: BtMaterials, @Suppress("UNUSED_PARAMETER") queue: WorkQueue, name: String) {
     private val material: UnlitMaterial = materials.textured()
     private val part = Part(parent, meshes.square, material, name)
     private var texture: TextureResource? = null
     private var key: Any? = null
+    @Volatile private var wanted: Any? = null
+    private var destroyed = false
     var ready = false
         private set
 
@@ -56,17 +70,23 @@ internal class PaperQuad(parent: Entity, meshes: BtMeshes, private val materials
     fun content(key: Any, paint: () -> Bitmap?) {
         if (key == this.key) return
         this.key = key
-        queue.enqueue(this) {
-            val bitmap = paint() ?: return@enqueue
-            val old = texture
+        wanted = key
+        TexWorker.run {
+            if (wanted != key) return@run
+            val bitmap = paint() ?: return@run
             val tex = runCatching { TextureResource.create(bitmap) }.onFailure { BtLog.e("FRAME overlay texture failed: $it", it) }.getOrNull()
-            if (tex != null) {
+            bitmap.recycle()
+            TexWorker.onMain {
+                if (destroyed || wanted != key || tex == null) {
+                    tex?.let { runCatching { it.close() } }
+                    return@onMain
+                }
+                val old = texture
                 material.setBaseColorTexture(tex)
                 texture = tex
                 ready = true
                 old?.let { runCatching { it.close() } }
             }
-            bitmap.recycle()
         }
     }
 
@@ -80,7 +100,8 @@ internal class PaperQuad(parent: Entity, meshes: BtMeshes, private val materials
     fun show(v: Boolean) = part.show(v && ready)
 
     fun destroy() {
-        queue.cancel(this)
+        destroyed = true
+        wanted = null
         part.destroy()
         texture?.let { runCatching { it.close() } }
         texture = null

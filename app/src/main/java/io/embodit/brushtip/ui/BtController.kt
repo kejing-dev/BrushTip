@@ -269,6 +269,8 @@ object BtController {
             withContext(Dispatchers.IO) {
                 Content.load(context.applicationContext)
                 Content.warm(School.byId(prefs.school))
+                // the school picker draws 永 in all four schools: build those off the main thread too
+                School.ALL.forEach { Content.styled(io.embodit.brushtip.domain.Item.char("永"), it) }
             }
             BtLog.i("STATE content ready")
             set { it.copy(replayTick = it.replayTick + 1) }

@@ -132,6 +132,8 @@ internal class BrushView(parent: Entity, private val shared: SharedResources, pr
     private var built = false
     var lastPose: BrushDriver.Pose? = null
         private set
+    var lastUpdateMs = 0L
+        private set
 
     init {
         runCatching { root.setName("ghostBrush") }
@@ -144,14 +146,21 @@ internal class BrushView(parent: Entity, private val shared: SharedResources, pr
     fun build() {
         if (built) return
         built = true
-        runCatching {
-            val tipTex = TextureResource.create(tipGradient())
-            textures += tipTex
-            tipMat.setBaseColorTexture(tipTex)
-            val bamboo = TextureResource.create(bambooBitmap())
-            textures += bamboo
-            shaftMat.setBaseColorTexture(bamboo)
-        }.onFailure { BtLog.w("BRUSH textures failed: $it") }
+        // textures off the main thread (TextureResource.create waits for the render thread)
+        TexWorker.run {
+            val tipTex = runCatching { TextureResource.create(tipGradient()) }.getOrNull()
+            val bamboo = runCatching { TextureResource.create(bambooBitmap()) }.getOrNull()
+            TexWorker.onMain {
+                if (!built) {
+                    tipTex?.close()
+                    bamboo?.close()
+                    return@onMain
+                }
+                tipTex?.let { textures += it; tipMat.setBaseColorTexture(it) }
+                bamboo?.let { textures += it; shaftMat.setBaseColorTexture(it) }
+                if (tipTex == null || bamboo == null) BtLog.w("BRUSH textures failed")
+            }
+        }
         tip.setPose(0.0, 0.0, 25.0, 0.0, doubleArrayOf(0.0, -1.0, 0.0), 0.0, 0.6)
         val m = MeshResource.createWithMeshModel(tipModel(), tipBounds(), "brush:tip")
         shared.keep(m)
@@ -191,7 +200,9 @@ internal class BrushView(parent: Entity, private val shared: SharedResources, pr
         if (!built) return
         lastPose = p
         tip.setPose(p.ax, p.az, p.h, p.d, p.aD, p.ang, p.wC)
+        val t0 = android.os.SystemClock.elapsedRealtime()
         runCatching { tipMesh?.replaceWithMeshModel(tipModel(), tipBounds()) }.onFailure { BtLog.w("BRUSH tip update failed: $it") }
+        lastUpdateMs = android.os.SystemClock.elapsedRealtime() - t0
         val r = tip.shaftRoot
         val up = tip.shaftUp
         shaft.setLocal(position = Vec3(r[0].toFloat(), r[1].toFloat(), r[2].toFloat()), rotation = Quat4.fromTo(Vec3.UP, Vec3(up[0].toFloat(), up[1].toFloat(), up[2].toFloat()).normalized()))
@@ -214,6 +225,7 @@ internal class BrushView(parent: Entity, private val shared: SharedResources, pr
     }
 
     fun destroy() {
+        built = false
         runCatching { root.destroy(true) }
         textures.forEach { runCatching { it.close() } }
         textures.clear()
