@@ -13,8 +13,14 @@ sleep 30
 "$ADB" -s "$S" install -r app/build/outputs/apk/debug/app-debug.apk | tail -1
 "$ADB" -s "$S" shell pm clear io.embodit.brushtip >/dev/null
 "$ADB" -s "$S" logcat -c
-"$ADB" -s "$S" shell monkey -p io.embodit.brushtip -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 35
+# launch until the Stage really runs (a broadcast or a swallowed monkey event starts the process without it)
+for try in 1 2 3; do
+  "$ADB" -s "$S" shell am force-stop io.embodit.brushtip
+  "$ADB" -s "$S" shell am start -n io.embodit.brushtip/.platform.LaunchActivity >/dev/null 2>&1
+  for i in $(seq 1 30); do "$ADB" -s "$S" logcat -d -s BrushTip:* | grep -q "TRACK head ready" && break; sleep 2; done
+  "$ADB" -s "$S" logcat -d -s BrushTip:* | grep -q "TRACK head ready" && break
+done
+sleep 20
 shot() { sleep "${2:-8}"; tools/shot.sh "$S" "$V/$1.png" >/dev/null; }
 c() { tools/cmd.sh "$S" "$1"; }
 tools/shot.sh "$S" "$B/default-view.png" >/dev/null; cp "$B/default-view.png" "$V/S01-welcome.png"

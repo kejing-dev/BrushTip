@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -90,6 +92,7 @@ internal fun WindowContent(state: BtUiState, onEvent: (Ev) -> Unit) {
             'c' -> SoundSettings(state, onEvent)
             'd' -> AboutPage(state, onEvent)
             'h' -> HowToPage(onEvent)
+            'l' -> LicensePage(onEvent)
             else -> SettingsHome(state, onEvent)
         }
         Screen.CONFIRM -> ConfirmPage(state, onEvent)
@@ -628,6 +631,20 @@ private fun AboutPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         Line(rs(R.string.about_data), "about_data", BtType.bodySmall, 4)
         Line(rs(R.string.about_schools), "about_schools", BtType.bodySmall, 3)
         Line(rs(R.string.about_credits), "about_credits", BtType.bodySmall, 3)
+        Key(rs(R.string.license_text), "license", icon = R.drawable.ic_info, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.SettingsSub('l')) }
+    }
+}
+
+/** The Arphic Public License as shipped (assets/licenses/ARPHICPL.TXT, design N4): readable in the app. */
+@Composable
+private fun LicensePage(onEvent: (Ev) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val text = remember { runCatching { context.assets.open("licenses/ARPHICPL.TXT").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    Column(Modifier.fillMaxSize()) {
+        TitleRow(rs(R.string.license_title), leading = { BackKey("license_back") { onEvent(Ev.SettingsSub('d')) } })
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).probe("license_text")) {
+            Text(text, style = BtType.bodySmall, color = PicoTheme.colorScheme.labelPrimary)
+        }
     }
 }
 

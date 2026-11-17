@@ -171,6 +171,8 @@
     <string name="about_data">Character skeletons (each stroke\'s centre line and order) come from Make Me a Hanzi, derived from Arphic PL KaitiM GB / UKai under the Arphic Public License, included with the app. The stroke data is published with every release: github.com/kejing-dev/BrushTip/releases (strokes-data.zip).</string>
     <string name="about_schools">The four schools are computed from the rules of public-domain steles, not traced from them character by character. The brush moves are computed, not recorded. Nothing is recognised or graded.</string>
     <string name="about_credits">Icons: Material Symbols (Apache-2.0). Fonts: Noto Sans, Noto Sans SC (SIL OFL 1.1). Sounds: Kenney (CC0).</string>
+    <string name="license_title">Arphic Public License</string>
+    <string name="license_text">Licence text</string>
     <string name="how_to_title">How to use</string>
     <string name="how_to_press">Press a key: look at it, pinch with your free hand · Controller: point the ray, pull the trigger</string>
     <string name="how_to_drop">Drop the frame: look at your paper, pinch · Controller: point at the paper, pull the trigger</string>

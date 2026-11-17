@@ -187,6 +187,15 @@ class BrushAndPaperTest {
     }
 
     @Test
+    fun anyCharacterLibraryIsTheGb2312LevelOneSet() {
+        // design `content.coverage`: GB2312 level 1 (3755) as covered by Make Me a Hanzi, every lesson character included
+        assertTrue("library ${TestGlyphs.lib.size}", TestGlyphs.lib.size >= 3500)
+        Lessons.ALL.forEach { assertNotNull(it.ch, TestGlyphs.lib[it.ch]) }
+        assertNotNull(TestGlyphs.lib["书"])
+        assertTrue(java.io.File("src/main/assets/licenses/ARPHICPL.TXT").let { if (it.exists()) it else java.io.File("app/src/main/assets/licenses/ARPHICPL.TXT") }.readText().startsWith("ARPHIC PUBLIC LICENSE"))
+    }
+
+    @Test
     fun lessonOrderAndNext() {
         assertEquals(33, Lessons.ALL.size)
         assertEquals("c:一", Lessons.next(Lessons.BASICS.items.last())?.id)
