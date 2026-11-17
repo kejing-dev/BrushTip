@@ -838,6 +838,7 @@ class BtScene {
                 val dg = drag ?: return
                 val a = value.dragAmount
                 // dragAmount is a per-event delta (SDK 6.1.9, D53): accumulate since the press
+                // gate:allow drag-delta accumulated: the next line adds every event's dragAmount into dg.total (zeroed at the press)
                 dg.total += Vec3(a.x, a.y, a.z)
                 val d = s.align?.draft ?: return
                 val target = dragTarget(dg, d.y) ?: return
