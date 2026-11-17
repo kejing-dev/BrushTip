@@ -1,0 +1,99 @@
+# Brush Tip (笔锋课) · agent notes
+
+PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.0.
+A life-size ghost brush writes regular-script strokes on the user's real paper; the user follows with a real brush.
+Design package: `spatial-app-factory/apps/brush-tip/design-package.json` (+ `prd.html`, `sample.html`). The container
+(Full Space · Stage · Mixed) is an architecture decision; do not change it.
+
+Skeleton: the factory's Stage-Mixed + one-system-window + level-gate + plates reference app; the paper alignment is the
+factory's paper-tracing reference (design `referenceRepo`). De-shelled: new git history, no reference-app names left.
+
+## Build / run (kj-alienware)
+
+```bash
+export JAVA_HOME="/c/Users/Admin/.pico/primer-cli/jdk/jdk-21.0.12.1+1"; export PATH="$JAVA_HOME/bin:$PATH"
+export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT"
+./gradlew --no-daemon testDebugUnitTest assembleDebug
+adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5554 shell monkey -p io.embodit.brushtip -c android.intent.category.LAUNCHER 1
+```
+
+Launch with monkey **before** sending debug broadcasts: a broadcast to a stopped app starts the process without the
+Stage (no scene, no head pose).
+
+Screenshots: `tools/shot.sh <serial> <out.png>` (emulator console screenshot). `pico-cli capture screenshot` and
+`screencap` return half-black frames on this machine. The emulator renders 1-2 fps: wait 6-8 s after a command before
+a shot.
+
+## Code map
+
+- `domain/` (pure Kotlin, unit-tested): `Schools.kt` the four schools' outline generator (port of the sample's
+  school1/2.js), `StrokePath.kt` median + outline width per 0.25 mm (poc1.js `buildStroke`), `Motion.kt` stroke
+  timetables / player / ink coverage / brush pose (poc1.js `program`, poc3.js), `BrushGeometry.kt` the 26 x 16 deforming
+  tip (poc2.js), `Paper.kt` alignment + cell grid, `Lessons.kt` sets, classifier corrections, stroke names / mnemonics.
+- `ui/BtController.kt` the 19-state machine (design `states[]`, ids S00..S20), `ui/scene/BtScene.kt` the ECS frame
+  loop (player, brush mesh, ink ribbon, overlays, plates, gestures), `ui/components/Pages.kt` every window page.
+- Data: `app/src/main/assets/strokes/glyphs.json` (medians only) built by `tools/build_strokes.py`; licence notes in
+  the file's `_conversion` / `_license` fields.
+
+## Debug broadcast (debug builds)
+
+```bash
+adb -s emulator-5554 shell "am broadcast -a io.embodit.brushtip.DEBUG -p io.embodit.brushtip --es cmd 'item 永 2'"
+tools/cmd.sh emulator-5554 'item 永 2'
+```
+
+Every command goes through the same events as the window / plate keys. Each line logs `CMD <name> -> <state line>`.
+
+| command | does | precondition |
+|---|---|---|
+| `goto <S00..S20 \| S07b S07c S09m S10b S13a S13b S13c S13d S14 S14b>` | jump to a state (sub-screens via their own events) | app launched |
+| `start` | S01 [我有纸和笔，开始] → S02 (plane detection on, 5 s to virtual desk) | S01 |
+| `desk [belowEyesM]` | injects a TABLE plane 0.5 m ahead, 0.42 m below the eyes → S03 if in S02 | head ready |
+| `nodesk` | [直接用虚拟桌] → S16 | any |
+| `drop` | the drop tap 0.45 m ahead on the desk → S04 | S03 + `desk` |
+| `preset a4\|28\|34\|custom` | paper size chip | S03 / S04 |
+| `corner i dx dy` | drags corner i (1..4) by dx, dy paper mm | S04 / S19 |
+| `corners` | marks all four corners placed where they are | S04 |
+| `stick v ms` | thumbstick x = v for ms (turns the frame) | S04 / S19 |
+| `lift d` | height tweak ± d mm | S04 / S19 |
+| `confirm` | [对好了] → S06 → S07 (anchor saved) | S04 / S19 |
+| `continue` | S16 [继续] → S07 (or returnTo) | S16 |
+| `deskheight d` / `deskturn deg` / `desktome` | virtual desk adjust / [移到我面前] (head sample) | S16 |
+| `set n` | copybook set row n (0..6, 6 = 我的 / S07b) | S07 |
+| `schools` / `school yan\|liu\|ou\|zhao` | S07c / pick a school | S07 |
+| `item <char\|0..7\|id> [stroke]` | open an item (0..7 = the 8 basic strokes) → S09, optionally at stroke n | frame ready |
+| `play` `pause` `next` `prev` `stroke n` `replay` | practice controls | S09 |
+| `more on\|off` | S09m | S09 |
+| `speed slow\|normal\|fast` · `outline [on\|off]` · `autoplay [on\|off]` · `mute on\|off` | S09m switches | any |
+| `done` | [写完了] → S10 (practice cell moves on; full sheet → S10b) | S09 |
+| `again` / `nextitem` / `paperback` / `compare [on\|off]` | S10 keys | S10 |
+| `anychar <字>` / `today` | S11 → S09 | frame ready |
+| `import` / `scale d` / `grid on\|off` / `importuse` | S12 with a sample page → S20 | frame ready |
+| `tracking lost\|ok` | S17 tracking lost / recovered | real paper frame |
+| `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|none` | TabBar / settings sub-pages (h = 怎么操作) | — |
+| `clear` / `exit` / `yes` / `no` | S14 / S14b and their keys | settings |
+| `hand left\|right` · `lang zh\|en\|system` · `cell mm` · `opacity n` · `advance pinch\|dwell` · `volume mute\|low\|mid\|high` | settings | — |
+| `recall` | [叫回面前] (close → level gate → reopen) | — |
+| `freeze [on\|off]` | holds the ghost brush on the current frame (D36 short-lived states) | S09 |
+| `pitch deg\|off` | the level gate reads this pitch | — |
+| `probe [window\|strokePlate\|hintPlate]` | control bounds in panel px (for `adb shell input tap X Y`) | — |
+| `fit [reset]` | overflow summary (`OVERFLOW` lines) | — |
+| `dump` | state, window, brush (phase, s, pressure, tilt, sink), phase durations, ink, plates, planes | — |
+
+## Screenshot list (design `states[].qaCapture`)
+
+Path to every state from a fresh install (`pm clear`, launch, wait for S01):
+
+- S01: launch. S16: `nodesk`. S07: `nodesk`, `continue`. S07b: `set 6`. S07c: `schools`.
+- S02 / S03 / S04 / S06: `start`, `desk`, (S03) `drop`, (S04) `corner 1 3 -2`, `stick 0.8 600`, `confirm` (S06 lasts 0.8 s).
+- S09: `item 永 2` (横折钩); slow + pause: `speed slow`, wait, `pause`; outline off: `outline off`; left hand: `hand left`.
+- Four schools on 十: `school liu`, `item 十 2`, wait ~1.5 s, `freeze on`; repeat for yan / ou / zhao.
+- S09m: `more on`. S10: `done`. S10b: `goto S10b`. S11: `anychar 福`. S12 / S20: `import`, `scale 50`, `importuse`.
+- S13 / S13a-d / 怎么操作: `tab settings`, `sub a` … `sub h`. S14 / S14b: `clear` / `exit`.
+- S15: after `confirm`, force-stop and relaunch (anchor restore). S17: real frame + `tracking lost`. S18: `goto S18`.
+
+## Logs
+
+Tag `BrushTip`. Prefixes: `STATE UI ITEM STROKE BRUSH ALIGN ANCHOR PLANE DESK WINDOW GATE FRAME DIAG CMD DUMP TAP DRAG
+SOUND OVERFLOW`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.

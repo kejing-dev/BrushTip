@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brush Tip icon (design appIcon): a 米字格 cell with one inked 捺 (thin start, heavy foot, sharp send-off) and a
+     cinnabar seal dot at the foot, on the rice-paper background @color/ic_launcher_background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- grid: frame, centre lines, diagonals (#8A7F6A at 70 %) -->
+    <path android:strokeColor="#B38A7F6A" android:strokeWidth="1.2" android:fillColor="#00000000"
+        android:pathData="M28,28 L80,28 L80,80 L28,80 L28,28" />
+    <path android:strokeColor="#B38A7F6A" android:strokeWidth="0.8" android:fillColor="#00000000"
+        android:pathData="M54,28 L54,30 M54,32 L54,34 M54,36 L54,38 M54,40 L54,42 M54,44 L54,46 M54,48 L54,50 M54,52 L54,54 M54,56 L54,58 M54,60 L54,62 M54,64 L54,66 M54,68 L54,70 M54,72 L54,74 M54,76 L54,78 M28,54 L30,54 M32,54 L34,54 M36,54 L38,54 M40,54 L42,54 M44,54 L46,54 M48,54 L50,54 M52,54 L54,54 M56,54 L58,54 M60,54 L62,54 M64,54 L66,54 M68,54 L70,54 M72,54 L74,54 M76,54 L78,54" />
+    <path android:strokeColor="#B38A7F6A" android:strokeWidth="0.8" android:fillColor="#00000000"
+        android:pathData="M28,28 L30,30 M32,32 L34,34 M36,36 L38,38 M40,40 L42,42 M44,44 L46,46 M48,48 L50,50 M52,52 L54,54 M56,56 L58,58 M60,60 L62,62 M64,64 L66,66 M68,68 L70,70 M72,72 L74,74 M76,76 L78,78 M80,28 L78,30 M76,32 L74,34 M72,36 L70,38 M68,40 L66,42 M64,44 L62,46 M60,48 L58,50 M56,52 L54,54 M52,56 L50,58 M48,60 L46,62 M44,64 L42,66 M40,68 L38,70 M36,72 L34,74 M32,76 L30,78" />
+    <!-- the 捺: hidden-tip start upper left, heavier towards the foot, sent off to a point at the right -->
+    <path android:fillColor="#1B1B1F"
+        android:pathData="M33.5,33 C35.5,31.6 37.8,32.4 39.2,34.6 C44,42 49.5,49.5 55.5,55 C59.5,58.6 63,60 67,60.4 C71.5,60.8 76,62.4 80.5,65.6 C76,68.8 70.5,71.6 64.5,72.2 C59.5,72.6 55.8,70.6 52.6,67.2 C46.5,60.5 41,51.5 36,42.2 C34.6,39.8 33,37.6 32.4,35.4 C32.2,34.4 32.6,33.6 33.5,33 Z" />
+    <!-- the cinnabar seal dot -->
+    <path android:fillColor="#C8362B"
+        android:pathData="M69.6,73.5 C69.6,71.6 71.1,70.1 73,70.1 C74.9,70.1 76.4,71.6 76.4,73.5 C76.4,75.4 74.9,76.9 73,76.9 C71.1,76.9 69.6,75.4 69.6,73.5 Z" />
+</vector>

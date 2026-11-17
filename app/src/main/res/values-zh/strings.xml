@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 文案照设计包与门 B 样稿（content.tone：像老师站在旁边小声说，短句、口语）。values/ 的英文逐键对应。 -->
+<resources>
+    <string name="app_name">笔锋课</string>
+    <string name="app_title">笔锋课</string>
+    <string name="tab_practice">练</string>
+    <string name="tab_copybook">字帖</string>
+    <string name="tab_settings">设置</string>
+    <string name="back">返回</string>
+    <string name="cancel">取消</string>
+    <string name="mute">静音</string>
+    <string name="unmute">取消静音</string>
+    <string name="loading">准备中…</string>
+
+    <!-- S01 -->
+    <string name="welcome_1">一支幽灵笔在你纸上写字，你拿真笔跟着写</string>
+    <string name="welcome_2">准备：一张纸（A4 或米字格宣纸都行）、一支毛笔、一碟墨</string>
+    <string name="welcome_3">不识别、不打分</string>
+    <string name="start">我有纸和笔，开始</string>
+    <string name="try_virtual">先看看（用虚拟纸）</string>
+
+    <!-- S02 / S03 / S04 / S06 / S19 -->
+    <string name="find_desk">低头看看桌面</string>
+    <string name="find_desk_sub">找到桌面就能把格子投到你的纸上。5 秒没找到就先用虚拟桌。</string>
+    <string name="use_virtual_now">直接用虚拟桌</string>
+    <string name="drop_title">看着你的纸，捏一下放下纸框</string>
+    <string name="drop_sub">先选纸的大小。纸框跟着视线在桌上滑，长边朝你。</string>
+    <string name="drop_ray_hint">拿手柄的话，用射线指着纸按扳机。</string>
+    <string name="paper_size">纸的大小</string>
+    <string name="custom">自定义</string>
+    <string name="align_corner">把 %1$d 拖到纸的%2$s</string>
+    <string name="corner_ll">左下角</string>
+    <string name="corner_lr">右下角</string>
+    <string name="corner_ur">右上角</string>
+    <string name="corner_ul">左上角</string>
+    <string name="align_all">四个角都对上了就点「对好了」</string>
+    <string name="stick_turn">摇杆左右转动整个框</string>
+    <string name="lift_q">线浮在纸上？%1$s mm</string>
+    <string name="lift_down">往下一点</string>
+    <string name="lift_up">往上一点</string>
+    <string name="aligned_ok">对好了</string>
+    <string name="redo">重来</string>
+    <string name="aligned">对好了</string>
+    <string name="realign_title">哪个角偏了，拖回去</string>
+    <string name="realign_sub">四个角都在上次的位置，只动偏了的那个。</string>
+
+    <!-- S07 -->
+    <string name="set_basics">先把笔管住</string>
+    <string name="set_count">一二三，数着写</string>
+    <string name="set_people">人口手</string>
+    <string name="set_nature">山水日月</string>
+    <string name="set_yong">永字八法</string>
+    <string name="set_door">贴在门上</string>
+    <string name="set_mine">我的</string>
+    <string name="set_basics_slogan">八个笔画，每个都先看三遍再写</string>
+    <string name="set_count_slogan">全是横竖，先把间距写匀</string>
+    <string name="set_people_slogan">撇捺要张开，口要上宽下窄</string>
+    <string name="set_nature_slogan">竖钩和横折第一次连着用</string>
+    <string name="set_yong_slogan">五笔里藏着八种笔法，老师最爱拿它开课</string>
+    <string name="set_door_slogan">笔画多了，先看结构再看笔</string>
+    <string name="set_mine_slogan">写你想写的字，或者把自己的字帖垫在纸上</string>
+    <string name="practised_n">练过 %1$d 个，共 %2$d 个</string>
+    <string name="start_set">开始练</string>
+    <string name="any_char">写任意字</string>
+    <string name="any_char_sub">名字、课文、春联，打一个字就示范</string>
+    <string name="import_img">导入我的字帖图</string>
+    <string name="import_img_sub">自己的字帖、老师的范字，垫在纸上描</string>
+    <string name="school_title">学哪一家</string>
+    <string name="school_yan">颜体</string>
+    <string name="school_liu">柳体</string>
+    <string name="school_ou">欧体</string>
+    <string name="school_zhao">赵体</string>
+    <string name="school_yan_trait">厚重，横细竖粗</string>
+    <string name="school_liu_trait">骨力，方笔悬针</string>
+    <string name="school_ou_trait">瘦挺，字形偏长</string>
+    <string name="school_zhao_trait">圆润，带行书意</string>
+    <string name="school_yan_stele">《颜勤礼碑》</string>
+    <string name="school_liu_stele">《玄秘塔碑》</string>
+    <string name="school_ou_stele">《九成宫醴泉铭》</string>
+    <string name="school_zhao_stele">《胆巴碑》</string>
+    <string name="school_note">换一家，范字和幽灵笔的运笔一起换。练过的记号不分家。</string>
+
+    <!-- S09 / S09m -->
+    <string name="stroke_of">%1$s · %2$d / %3$d</string>
+    <string name="char_en_hint">你的字</string>
+    <string name="replay">再看一遍</string>
+    <string name="replay_short">再看</string>
+    <string name="pause">暂停</string>
+    <string name="resume">继续</string>
+    <string name="more">更多</string>
+    <string name="next_stroke">下一笔</string>
+    <string name="next_short">下一笔</string>
+    <string name="written">写完了</string>
+    <string name="more_title">更多</string>
+    <string name="prev_stroke">上一笔</string>
+    <string name="speed">速度</string>
+    <string name="speed_slow">慢</string>
+    <string name="speed_normal">正常</string>
+    <string name="speed_fast">快</string>
+    <string name="outline_on">描红 开</string>
+    <string name="outline_off">描红 关</string>
+    <string name="autoplay_on">自动连播 开</string>
+    <string name="autoplay_off">自动连播 关</string>
+    <string name="muted_on">静音 开</string>
+    <string name="muted_off">静音 关</string>
+
+    <!-- S10 -->
+    <string name="done_title">%1$s · 练过了</string>
+    <string name="compare_hint">比一比，哪笔偏了</string>
+    <string name="compare_on">比一比 开</string>
+    <string name="compare_off">比一比 关</string>
+    <string name="done_note">%1$s · 笔形和运笔按碑帖的规律生成，中线来自 Make Me a Hanzi</string>
+    <string name="again">再来一遍</string>
+    <string name="back_copybook">回字帖</string>
+    <string name="next_item">下一个字</string>
+    <string name="paper_full">纸满了，换一张放回原位</string>
+    <string name="paper_back">放回原位了，继续</string>
+    <string name="realign">重新对齐</string>
+
+    <!-- S11 / S12 / S20 -->
+    <string name="any_placeholder">打一个字</string>
+    <string name="any_go">写这个字</string>
+    <string name="any_missing">「%1$s」这个字我还不会写</string>
+    <string name="today_char">今日一字</string>
+    <string name="recent">最近写过</string>
+    <string name="any_lib">字库里有 %1$d 个字</string>
+    <string name="pick_image">选一张图</string>
+    <string name="pick_other">换一张图</string>
+    <string name="scale_pct">缩放 %1$d%%</string>
+    <string name="smaller">小一点</string>
+    <string name="bigger">大一点</string>
+    <string name="grid_on">米字格 开</string>
+    <string name="grid_off">米字格 关</string>
+    <string name="import_honest">图里的字笔不会示范，想看运笔去「写任意字」</string>
+    <string name="use_this">用这张</string>
+    <string name="trace_title">你的字帖</string>
+    <string name="trace_sub">图垫在纸上，照着描</string>
+
+    <!-- S13 -->
+    <string name="set_paper">纸和格子</string>
+    <string name="set_brush">笔和手</string>
+    <string name="set_sound">声音和通用</string>
+    <string name="set_howto">怎么操作</string>
+    <string name="recall">叫回面前</string>
+    <string name="recall_panel">叫回面板</string>
+    <string name="open_panel">打开面板</string>
+    <string name="quit">退出应用</string>
+    <string name="cell_size">格子大小 %1$d mm</string>
+    <string name="cell_shrunk">格子大了，纸上放不下两格，先缩小了</string>
+    <string name="reposition">换个位置 / 换大小</string>
+    <string name="use_virtual">改用虚拟桌</string>
+    <string name="have_real_paper">我有真纸了</string>
+    <string name="desk_found_real">找到桌面了 · 用真纸</string>
+    <string name="hand">执笔手</string>
+    <string name="hand_left">左手</string>
+    <string name="hand_right">右手</string>
+    <string name="advance">怎么翻到下一笔</string>
+    <string name="advance_pinch">捏一下松开</string>
+    <string name="advance_dwell">注视 0.8 秒</string>
+    <string name="opacity">幽灵笔深浅 %1$d%%</string>
+    <string name="volume">声音</string>
+    <string name="vol_mute">静音</string>
+    <string name="vol_low">小</string>
+    <string name="vol_mid">中</string>
+    <string name="vol_high">大</string>
+    <string name="lang">语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="clear_progress">清空进度</string>
+    <string name="about">关于</string>
+    <string name="about_version">笔锋课 %1$s</string>
+    <string name="about_data">字的骨架（每一笔的中线和笔顺）来自 Make Me a Hanzi，由 Arphic PL KaitiM GB / UKai 派生，Arphic Public License，许可原文随应用附带。笔画数据随每个版本公开下载：github.com/kejing-dev/BrushTip/releases（strokes-data.zip）。</string>
+    <string name="about_schools">四家是照公版碑帖的规律算出来的，不是从碑上逐字描的。运笔是算出来的，不是真人录的。不识别、不打分。</string>
+    <string name="about_credits">图标 Material Symbols（Apache-2.0）；字体 Noto Sans、Noto Sans SC（SIL OFL 1.1）；音效 Kenney（CC0）。</string>
+    <string name="how_to_title">怎么操作</string>
+    <string name="how_to_press">点按钮：看着按钮，用空着的那只手捏一下 · 手柄：射线指着，按扳机</string>
+    <string name="how_to_drop">放纸框：看着纸捏一下 · 手柄：射线指着纸按扳机</string>
+    <string name="how_to_corner">对四角：捏住角点拖到纸角 · 手柄：射线拖角点，摇杆左右转整个框</string>
+    <string name="how_to_write">跟着写：看幽灵笔写完这一笔，用真笔在琥珀角的格子里写，再点「下一笔」</string>
+    <string name="how_to_panel">挪面板：用窗口下方的小圆点；找不到面板就点笔旁牌的「叫回面板」</string>
+
+    <!-- S14 -->
+    <string name="clear_q">清空练习进度？</string>
+    <string name="clear_sub">练过的记号会全部清掉，纸的位置不动</string>
+    <string name="clear_yes">清空</string>
+    <string name="quit_q">退出笔锋课？</string>
+    <string name="quit_sub">进度已经存好了</string>
+    <string name="quit_yes">退出</string>
+
+    <!-- S15 / S16 / S17 / S18 -->
+    <string name="paper_there_q">纸还在原来的位置吗？</string>
+    <string name="back_to">回到 %1$s · 第 %2$d 笔</string>
+    <string name="paper_behind">上次的纸不在你正前方，转过去就能看到；要换地方就点「重新对齐」</string>
+    <string name="still_there">在，继续</string>
+    <string name="desk_title">没找到桌面，先用虚拟桌</string>
+    <string name="desk_sub">找到真桌面后，设置里能换成真纸。</string>
+    <string name="desk_height">虚拟桌高度 %1$d cm</string>
+    <string name="lower">低一点</string>
+    <string name="higher">高一点</string>
+    <string name="turn_left">左转 5°</string>
+    <string name="turn_right">右转 5°</string>
+    <string name="desk_to_me">移到我面前</string>
+    <string name="continue_">继续</string>
+    <string name="look_ahead_still">看正前方，别动</string>
+    <string name="lost_title">看一眼你的纸，稍等…</string>
+    <string name="lost_sub">格子和幽灵笔先收起来了</string>
+    <string name="perm_title">要把格子投到你的纸上，需要空间权限</string>
+    <string name="perm_sub">只用来找桌面、记住纸放在哪</string>
+    <string name="virtual_first">先用虚拟桌</string>
+    <string name="grant">授权</string>
+    <string name="go_settings">去系统设置</string>
+
+    <!-- plates -->
+    <string name="plate_item">%1$s · 准备好了就点「练」</string>
+    <string name="look_level">抬头平视前方，面板马上出来</string>
+</resources>

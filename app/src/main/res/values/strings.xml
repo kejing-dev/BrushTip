@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English copy (design content.tone: spoken, short, "Watch the tip / Your turn"). values-zh mirrors every key. -->
+<resources>
+    <string name="app_name">Brush Tip</string>
+    <string name="app_title">Brush Tip</string>
+    <string name="tab_practice">Practice</string>
+    <string name="tab_copybook">Copybook</string>
+    <string name="tab_settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <string name="loading">Getting ready…</string>
+
+    <!-- S01 -->
+    <string name="welcome_1">A ghost brush writes on your paper. You follow with a real brush.</string>
+    <string name="welcome_2">You need a sheet (A4 or grid rice paper), a brush and some ink.</string>
+    <string name="welcome_3">Nothing is recognised or graded.</string>
+    <string name="start">I have paper and a brush</string>
+    <string name="try_virtual">Just look (virtual paper)</string>
+
+    <!-- S02 / S03 / S04 / S06 / S19 -->
+    <string name="find_desk">Look down at your desk</string>
+    <string name="find_desk_sub">Once the desk is found, the grid goes onto your paper. No desk in 5 s? A virtual one steps in.</string>
+    <string name="use_virtual_now">Use a virtual desk</string>
+    <string name="drop_title">Look at your paper and pinch to drop the frame</string>
+    <string name="drop_sub">Pick the paper size first. The frame slides along with your gaze, long side towards you.</string>
+    <string name="drop_ray_hint">With a controller: point at the paper and pull the trigger.</string>
+    <string name="paper_size">Paper size</string>
+    <string name="custom">Custom</string>
+    <string name="align_corner">Drag %1$d to the paper\'s %2$s</string>
+    <string name="corner_ll">lower left corner</string>
+    <string name="corner_lr">lower right corner</string>
+    <string name="corner_ur">upper right corner</string>
+    <string name="corner_ul">upper left corner</string>
+    <string name="align_all">All four corners on? Tap Aligned.</string>
+    <string name="stick_turn">Push the stick left or right to turn the frame</string>
+    <string name="lift_q">Lines floating? %1$s mm</string>
+    <string name="lift_down">A bit lower</string>
+    <string name="lift_up">A bit higher</string>
+    <string name="aligned_ok">Aligned</string>
+    <string name="redo">Start over</string>
+    <string name="aligned">Aligned</string>
+    <string name="realign_title">Drag back the corner that moved</string>
+    <string name="realign_sub">All four corners are where they were last time. Only move the one that is off.</string>
+
+    <!-- S07 -->
+    <string name="set_basics">Tame the Brush</string>
+    <string name="set_count">One, Two, Three</string>
+    <string name="set_people">Person, Mouth, Hand</string>
+    <string name="set_nature">Mountain, Water, Sun, Moon</string>
+    <string name="set_yong">The Eight in Yong</string>
+    <string name="set_door">For the Front Door</string>
+    <string name="set_mine">Mine</string>
+    <string name="set_basics_slogan">Eight strokes. Watch each three times, then write.</string>
+    <string name="set_count_slogan">All bars. Get the spacing even first.</string>
+    <string name="set_people_slogan">Let the two strokes spread wide. Mouths are wider on top.</string>
+    <string name="set_nature_slogan">Hooks and corners, used together for the first time.</string>
+    <string name="set_yong_slogan">Five strokes, eight techniques. Every teacher starts here.</string>
+    <string name="set_door_slogan">More strokes now. Look at the layout before the tip.</string>
+    <string name="set_mine_slogan">Write any character you like, or lay your own copybook on the paper.</string>
+    <string name="practised_n">%1$d of %2$d practised</string>
+    <string name="start_set">Start</string>
+    <string name="any_char">Any character</string>
+    <string name="any_char_sub">A name, a poem, a door couplet: type one character</string>
+    <string name="import_img">My copybook image</string>
+    <string name="import_img_sub">Your own copybook or a teacher\'s sample, laid on the paper</string>
+    <string name="school_title">Which school</string>
+    <string name="school_yan">Yan style</string>
+    <string name="school_liu">Liu style</string>
+    <string name="school_ou">Ou style</string>
+    <string name="school_zhao">Zhao style</string>
+    <string name="school_yan_trait">Heavy: thin bars, thick posts</string>
+    <string name="school_liu_trait">Bony: square ends, needle tails</string>
+    <string name="school_ou_trait">Lean and tall</string>
+    <string name="school_zhao_trait">Round, a little cursive</string>
+    <string name="school_yan_stele">Yan Qinli Stele</string>
+    <string name="school_liu_stele">Xuanmi Pagoda Stele</string>
+    <string name="school_ou_stele">Jiucheng Palace Stele</string>
+    <string name="school_zhao_stele">Danba Stele</string>
+    <string name="school_note">Switching changes the model character and the brush\'s moves. Your practice marks stay.</string>
+
+    <!-- S09 / S09m -->
+    <string name="stroke_of">%1$s · %2$d / %3$d</string>
+    <string name="char_en_hint">your character</string>
+    <string name="replay">Watch again</string>
+    <string name="replay_short">Again</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="more">More</string>
+    <string name="next_stroke">Next stroke</string>
+    <string name="next_short">Next</string>
+    <string name="written">I wrote it</string>
+    <string name="more_title">More</string>
+    <string name="prev_stroke">Previous</string>
+    <string name="speed">Speed</string>
+    <string name="speed_slow">Slow</string>
+    <string name="speed_normal">Normal</string>
+    <string name="speed_fast">Fast</string>
+    <string name="outline_on">Trace outline on</string>
+    <string name="outline_off">Trace outline off</string>
+    <string name="autoplay_on">Play all strokes on</string>
+    <string name="autoplay_off">Play all strokes off</string>
+    <string name="muted_on">Mute on</string>
+    <string name="muted_off">Mute off</string>
+
+    <!-- S10 -->
+    <string name="done_title">%1$s · practised</string>
+    <string name="compare_hint">Compare. Which stroke drifted?</string>
+    <string name="compare_on">Compare on</string>
+    <string name="compare_off">Compare off</string>
+    <string name="done_note">%1$s · shapes and moves follow the stele\'s rules; the centre lines come from Make Me a Hanzi</string>
+    <string name="again">Once more</string>
+    <string name="back_copybook">Copybook</string>
+    <string name="next_item">Next one</string>
+    <string name="paper_full">The sheet is full. Put a fresh one in the same spot.</string>
+    <string name="paper_back">Fresh sheet in place</string>
+    <string name="realign">Realign</string>
+
+    <!-- S11 / S12 / S20 -->
+    <string name="any_placeholder">Type a character</string>
+    <string name="any_go">Write it</string>
+    <string name="any_missing">I can\'t write 「%1$s」 yet</string>
+    <string name="today_char">Character of the day</string>
+    <string name="recent">Written lately</string>
+    <string name="any_lib">%1$d characters in the library</string>
+    <string name="pick_image">Pick an image</string>
+    <string name="pick_other">Another image</string>
+    <string name="scale_pct">Scale %1$d%%</string>
+    <string name="smaller">Smaller</string>
+    <string name="bigger">Bigger</string>
+    <string name="grid_on">Grid on</string>
+    <string name="grid_off">Grid off</string>
+    <string name="import_honest">The brush can\'t demonstrate an image. To see the moves, type the character in Any character.</string>
+    <string name="use_this">Use this one</string>
+    <string name="trace_title">Your copybook</string>
+    <string name="trace_sub">The image lies on your paper. Trace it.</string>
+
+    <!-- S13 -->
+    <string name="set_paper">Paper and grid</string>
+    <string name="set_brush">Brush and hand</string>
+    <string name="set_sound">Sound and general</string>
+    <string name="set_howto">How to use</string>
+    <string name="recall">Bring the panel back in front</string>
+    <string name="recall_panel">Panel back</string>
+    <string name="open_panel">Open panel</string>
+    <string name="quit">Quit app</string>
+    <string name="cell_size">Grid cell %1$d mm</string>
+    <string name="cell_shrunk">Cells too big for two on this sheet. Made them smaller.</string>
+    <string name="reposition">New place or size</string>
+    <string name="use_virtual">Use a virtual desk</string>
+    <string name="have_real_paper">I have real paper now</string>
+    <string name="desk_found_real">Desk found · use real paper</string>
+    <string name="hand">Writing hand</string>
+    <string name="hand_left">Left</string>
+    <string name="hand_right">Right</string>
+    <string name="advance">Next stroke by</string>
+    <string name="advance_pinch">Pinch and release</string>
+    <string name="advance_dwell">Look for 0.8 s</string>
+    <string name="opacity">Ghost brush %1$d%%</string>
+    <string name="volume">Sound</string>
+    <string name="vol_mute">Off</string>
+    <string name="vol_low">Low</string>
+    <string name="vol_mid">Mid</string>
+    <string name="vol_high">High</string>
+    <string name="lang">Language</string>
+    <string name="lang_system">System</string>
+    <string name="clear_progress">Clear progress</string>
+    <string name="about">About</string>
+    <string name="about_version">Brush Tip %1$s</string>
+    <string name="about_data">Character skeletons (each stroke\'s centre line and order) come from Make Me a Hanzi, derived from Arphic PL KaitiM GB / UKai under the Arphic Public License, included with the app. The stroke data is published with every release: github.com/kejing-dev/BrushTip/releases (strokes-data.zip).</string>
+    <string name="about_schools">The four schools are computed from the rules of public-domain steles, not traced from them character by character. The brush moves are computed, not recorded. Nothing is recognised or graded.</string>
+    <string name="about_credits">Icons: Material Symbols (Apache-2.0). Fonts: Noto Sans, Noto Sans SC (SIL OFL 1.1). Sounds: Kenney (CC0).</string>
+    <string name="how_to_title">How to use</string>
+    <string name="how_to_press">Press a key: look at it, pinch with your free hand · Controller: point the ray, pull the trigger</string>
+    <string name="how_to_drop">Drop the frame: look at your paper, pinch · Controller: point at the paper, pull the trigger</string>
+    <string name="how_to_corner">Corners: pinch a corner and drag it to the paper corner · Controller: drag with the ray, stick turns the frame</string>
+    <string name="how_to_write">Write: watch the ghost brush finish a stroke, write it in the amber cell with your brush, tap Next stroke</string>
+    <string name="how_to_panel">Move the panel with the dot under the window. Lost it? Tap Panel back on the stroke plate.</string>
+
+    <!-- S14 -->
+    <string name="clear_q">Clear your practice progress?</string>
+    <string name="clear_sub">All practice marks go. The paper stays where it is.</string>
+    <string name="clear_yes">Clear</string>
+    <string name="quit_q">Quit Brush Tip?</string>
+    <string name="quit_sub">Your progress is saved.</string>
+    <string name="quit_yes">Quit</string>
+
+    <!-- S15 / S16 / S17 / S18 -->
+    <string name="paper_there_q">Is your paper where it was?</string>
+    <string name="back_to">Back to %1$s · stroke %2$d</string>
+    <string name="paper_behind">Last time\'s paper isn\'t in front of you. Turn to find it, or Realign for a new spot.</string>
+    <string name="still_there">Yes, go on</string>
+    <string name="desk_title">No desk found. A virtual desk for now.</string>
+    <string name="desk_sub">Once a real desk is found, switch to real paper in Settings.</string>
+    <string name="desk_height">Virtual desk %1$d cm</string>
+    <string name="lower">Lower</string>
+    <string name="higher">Higher</string>
+    <string name="turn_left">Left 5°</string>
+    <string name="turn_right">Right 5°</string>
+    <string name="desk_to_me">Move in front of me</string>
+    <string name="continue_">Continue</string>
+    <string name="look_ahead_still">Look straight ahead, hold still</string>
+    <string name="lost_title">Glance at your paper, one moment…</string>
+    <string name="lost_sub">The grid and the ghost brush are hidden for now.</string>
+    <string name="perm_title">To put the grid on your paper, we need spatial permission</string>
+    <string name="perm_sub">Only to find the desk and remember where the paper is.</string>
+    <string name="virtual_first">Virtual desk for now</string>
+    <string name="grant">Allow</string>
+    <string name="go_settings">System settings</string>
+
+    <!-- plates -->
+    <string name="plate_item">%1$s · open Practice when ready</string>
+    <string name="look_level">Look straight ahead, the panel is coming</string>
+</resources>

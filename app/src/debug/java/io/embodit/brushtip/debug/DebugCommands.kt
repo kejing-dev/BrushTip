@@ -1,0 +1,250 @@
+package io.embodit.brushtip.debug
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import io.embodit.brushtip.domain.Compass
+import io.embodit.brushtip.domain.Hand
+import io.embodit.brushtip.domain.Item
+import io.embodit.brushtip.domain.Lessons
+import io.embodit.brushtip.domain.Mm
+import io.embodit.brushtip.domain.P2
+import io.embodit.brushtip.domain.PaperFit
+import io.embodit.brushtip.domain.PlaneSurface
+import io.embodit.brushtip.domain.SheetPreset
+import io.embodit.brushtip.domain.Speed
+import io.embodit.brushtip.domain.Vec3
+import io.embodit.brushtip.platform.Advance
+import io.embodit.brushtip.platform.BtLog
+import io.embodit.brushtip.platform.Lang
+import io.embodit.brushtip.platform.Volume
+import io.embodit.brushtip.ui.BtController
+import io.embodit.brushtip.ui.Confirm
+import io.embodit.brushtip.ui.Ev
+import io.embodit.brushtip.ui.Screen
+import io.embodit.brushtip.ui.Tab
+import io.embodit.brushtip.ui.components.TextFit
+import io.embodit.brushtip.ui.debug.Probe
+import io.embodit.brushtip.ui.scene.BtScene
+import io.embodit.brushtip.ui.window.WindowCtl
+import java.util.Locale
+
+/**
+ * Debug builds only (design `stateModel.qaDebugCommands`). Every command goes through the same events as the window and
+ * plate keys ([BtController.onEvent]) or feeds the same inputs as the hardware (a synthetic desk plane, the drop / corner
+ * taps along a ray, the thumbstick, the head pitch): no command writes app state behind the state machine's back
+ * (factory rule 2026-10-29). Usage and the screenshot list: AGENTS.md.
+ *
+ *   adb shell "am broadcast -a io.embodit.brushtip.DEBUG -p io.embodit.brushtip --es cmd 'item 永 2'"
+ */
+object DebugCommands {
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun ev(e: Ev): String {
+        BtController.onEvent(e)
+        return BtController.state.value.line()
+    }
+
+    private fun scene(): BtScene? = Probe.host?.scene()
+
+    private fun on(arg: String) = arg != "off" && arg != "0" && arg != "false"
+
+    private fun later(ms: Long, f: () -> Unit) = main.postDelayed({ runCatching(f).onFailure { BtLog.w("CMD later failed: $it") } }, ms)
+
+    fun run(context: Context, cmd: String, s: String?, a: String?) {
+        val arg = (s ?: a ?: "").trim()
+        val parts = arg.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val st = BtController.state.value
+        val out: String = when (cmd) {
+            "goto", "state" -> goto(arg)
+            "tab" -> ev(Ev.GoTab(Tab.values().firstOrNull { it.id == arg } ?: Tab.PRACTICE))
+            "desk" -> desk(parts.getOrNull(0)?.toFloatOrNull())
+            "nodesk" -> ev(Ev.UseVirtual)
+            "start" -> ev(Ev.Start)
+            "drop" -> drop()
+            "preset" -> ev(Ev.Preset(when (arg) { "28" -> SheetPreset.XUAN28; "34" -> SheetPreset.XUAN34; "custom" -> SheetPreset.CUSTOM; else -> SheetPreset.A4 }))
+            "corner" -> corner(parts)
+            "corners" -> corners()
+            "stick" -> {
+                scene()?.controllers?.debugStick(parts.getOrNull(0)?.toFloatOrNull() ?: 0f, (parts.getOrNull(1)?.toFloatOrNull() ?: 1000f).toLong())
+                "stick ${parts.getOrNull(0)}"
+            }
+            "lift" -> ev(Ev.Lift(arg.toFloatOrNull() ?: 1f))
+            "confirm", "aligned" -> ev(Ev.AlignDone)
+            "redo" -> ev(Ev.AlignRedo)
+            "cancel" -> ev(Ev.AlignCancel)
+            "realign" -> ev(Ev.Realign)
+            "set" -> ev(Ev.PickSet(arg.toIntOrNull() ?: 0))
+            "schools" -> ev(Ev.OpenSchools)
+            "school" -> ev(Ev.PickSchool(arg))
+            "item" -> item(parts)
+            "play" -> if (!st.playing) ev(Ev.PlayPause) else st.line()
+            "pause" -> if (st.playing) ev(Ev.PlayPause) else st.line()
+            "next" -> ev(Ev.Next)
+            "prev" -> ev(Ev.Prev)
+            "stroke" -> ev(Ev.GoStroke((arg.toIntOrNull() ?: 1) - 1))
+            "replay" -> ev(Ev.Replay)
+            "more" -> ev(Ev.More(on(arg)))
+            "speed" -> ev(Ev.SetSpeed(when (arg) { "0", "slow" -> Speed.SLOW; "2", "fast" -> Speed.FAST; else -> Speed.NORMAL }))
+            "outline" -> ev(Ev.SetOutline(if (arg.isEmpty()) !st.prefs.traceOutline else on(arg)))
+            "autoplay" -> ev(Ev.SetAutoPlay(if (arg.isEmpty()) !st.prefs.autoPlay else on(arg)))
+            "compare" -> ev(Ev.SetCompare(if (arg.isEmpty()) !st.compare else on(arg)))
+            "done", "written" -> ev(Ev.Written)
+            "again" -> ev(Ev.Again)
+            "nextitem" -> ev(Ev.NextItem)
+            "paperback" -> ev(Ev.PaperBack)
+            "anychar" -> {
+                ev(Ev.AnyCharOpen)
+                ev(Ev.AnyText(arg))
+                ev(Ev.AnySubmit)
+            }
+            "today" -> ev(Ev.Today)
+            "import" -> {
+                BtController.debugSet { it.copy(import = it.import.copy(sample = true, uri = null)) }
+                ev(Ev.ImportOpen)
+            }
+            "importuse" -> ev(Ev.ImportUse)
+            "scale" -> ev(Ev.ImportScale(arg.toIntOrNull() ?: 10))
+            "grid" -> ev(Ev.ImportGrid(on(arg)))
+            "tracking" -> {
+                scene()?.debugLost = arg == "lost" || arg == "off"
+                "tracking lost=${scene()?.debugLost}"
+            }
+            "recall" -> ev(Ev.Recall)
+            "freeze" -> {
+                scene()?.frozen = if (arg.isEmpty()) !(scene()?.frozen ?: false) else on(arg)
+                "frozen=${scene()?.frozen}"
+            }
+            "lang" -> ev(Ev.SetLang(when (arg) { "zh" -> Lang.ZH; "en" -> Lang.EN; else -> Lang.SYSTEM }))
+            "hand" -> ev(Ev.SetHand(if (arg == "left") Hand.LEFT else Hand.RIGHT))
+            "cell" -> ev(Ev.CellSize((arg.toFloatOrNull() ?: st.prefs.cellMm) - st.prefs.cellMm))
+            "opacity" -> ev(Ev.SetOpacity(arg.toIntOrNull() ?: 65))
+            "advance" -> ev(Ev.SetAdvance(if (arg == "dwell") Advance.DWELL else Advance.PINCH))
+            "mute" -> ev(Ev.SetMuted(on(arg)))
+            "volume" -> ev(Ev.SetVolume(when (arg) { "mute" -> null; "mid" -> Volume.MID; "high" -> Volume.HIGH; else -> Volume.LOW }))
+            "sub" -> ev(Ev.SettingsSub(arg.firstOrNull()?.takeIf { it in "abcdh" }))
+            "exit" -> ev(Ev.ExitAsk)
+            "clear" -> ev(Ev.ClearAsk)
+            "yes" -> ev(Ev.ConfirmYes)
+            "no" -> ev(Ev.ConfirmCancel)
+            "deskheight" -> ev(Ev.DeskHeight(arg.toIntOrNull() ?: 1))
+            "deskturn" -> ev(Ev.DeskTurn(arg.toFloatOrNull() ?: 5f))
+            "desktome" -> ev(Ev.DeskToMe)
+            "continue" -> ev(Ev.DeskContinue)
+            "still" -> ev(Ev.PaperStill)
+            "pitch" -> {
+                scene()?.debugPitch = if (arg == "off" || arg.isEmpty()) null else arg.toFloatOrNull()
+                "pitch override=${scene()?.debugPitch}"
+            }
+            "trigger" -> scene()?.debugTrigger() ?: "no scene"
+            "probe" -> Probe.controlsOf(arg.ifEmpty { "window" }).entries.joinToString(" ") { (k, b) -> String.format(Locale.US, "%s@%.0f,%.0f(%.0fx%.0f)", k, b.cx, b.cy, b.w, b.h) } + " size=${Probe.sizeOf(arg.ifEmpty { "window" })}"
+            "fit" -> {
+                if (arg == "reset") TextFit.reset()
+                TextFit.summary()
+            }
+            "dump" -> dump()
+            else -> "unknown command $cmd"
+        }
+        BtLog.i("CMD $cmd -> $out")
+    }
+
+    /** A TABLE plane under the paper position (0.45 m ahead, 0.42 m below the eyes by default; design `virtualRoom.qa`). */
+    private fun desk(below: Float?): String {
+        val h = scene()?.headPose() ?: return "no head"
+        val yaw = Compass.yawOf(Vec3(h.forward.x, 0f, h.forward.z))
+        val dir = Compass.dirOfYaw(yaw)
+        val c = Vec3(h.position.x + dir.x * 0.5f, h.position.y - (below ?: 0.42f), h.position.z + dir.z * 0.5f)
+        val r = dir.cross(Vec3.UP).normalized()
+        val hw = 0.6f
+        val hd = 0.4f
+        val v = listOf(c - r * hw - dir * hd, c + r * hw - dir * hd, c + r * hw + dir * hd, c - r * hw + dir * hd)
+        BtController.planes.debugAdd(PlaneSurface("debug-desk-${System.currentTimeMillis()}", "TABLE", v))
+        BtController.onPlanes()
+        return "desk at ${BtLog.pos(c)} -> ${BtController.state.value.screen.id}"
+    }
+
+    /** The drop tap at the desk point 0.45 m ahead (as a pinch there would deliver). */
+    private fun drop(): String {
+        val h = scene()?.headPose() ?: return "no head"
+        val desk = BtController.planes.all.firstOrNull { it.isHorizontal && it.semantic == "TABLE" } ?: return "no desk (use: desk)"
+        val yaw = Compass.yawOf(Vec3(h.forward.x, 0f, h.forward.z))
+        val dir = Compass.dirOfYaw(yaw)
+        val p = Vec3(h.position.x + dir.x * 0.45f, desk.centroid.y, h.position.z + dir.z * 0.45f)
+        BtController.onDrop(p, h.position)
+        return "drop at ${BtLog.pos(p)} -> ${BtController.state.value.screen.id}"
+    }
+
+    /** `corner i dx dy`: corner i (1..4) moved by (dx, dy) paper mm, as a drag would (design S04 `debug drag`). */
+    private fun corner(p: List<String>): String {
+        val st = BtController.state.value
+        val a = st.align ?: return "not aligning"
+        val d = a.draft ?: return "no frame dropped"
+        val i = ((p.getOrNull(0)?.toIntOrNull() ?: 1) - 1).coerceIn(0, 3)
+        val dx = p.getOrNull(1)?.toFloatOrNull() ?: 0f
+        val dy = p.getOrNull(2)?.toFloatOrNull() ?: 0f
+        val pose = PaperFit.fitRigid(d, a.preset.w, a.preset.h)
+        val cur = pose.toPaper(d.points[i])
+        BtController.onCorner(i, P2.of(pose.toWorld(Mm(cur.x + dx, cur.y + dy))))
+        return "corner ${i + 1} by ($dx, $dy) mm -> moved=${BtController.state.value.align?.draft?.moved}"
+    }
+
+    /** All four corners placed where they are (each touched once). */
+    private fun corners(): String {
+        val d = BtController.state.value.align?.draft ?: return "no frame dropped"
+        for (i in 0 until 4) BtController.onCorner(i, d.points[i])
+        return "corners placed"
+    }
+
+    private fun item(p: List<String>): String {
+        val id = p.getOrNull(0) ?: return "usage: item <char | basics index | id> [stroke]"
+        val item = Item.parse(id) ?: id.toIntOrNull()?.let { Lessons.BASICS.items.getOrNull(it) } ?: Item.char(id)
+        BtController.onEvent(Ev.OpenItem(item))
+        p.getOrNull(1)?.toIntOrNull()?.let { BtController.onEvent(Ev.GoStroke(it - 1)) }
+        return BtController.state.value.line()
+    }
+
+    /** `goto <S07 | S07b | S07c | S09m | S10b | S13a..d | S14b | name>`. */
+    private fun goto(raw: String): String {
+        val id = raw.trim()
+        when (id.uppercase(Locale.US)) {
+            "S07B" -> {
+                BtController.debugGoto(Screen.COPYBOOK)
+                return ev(Ev.PickSet(6))
+            }
+            "S07C" -> {
+                BtController.debugGoto(Screen.COPYBOOK)
+                return ev(Ev.OpenSchools)
+            }
+            "S09M" -> {
+                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenItem(Item.char("永")))
+                BtController.debugGoto(Screen.PRACTICE)
+                return ev(Ev.More(true))
+            }
+            "S10B" -> {
+                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenItem(Item.char("永")))
+                BtController.debugSet { s -> s.copy(progress = s.progress.copy(practiceCell = (s.grid?.practice?.size ?: 1) - 1)) }
+                return ev(Ev.Written)
+            }
+            "S13A" -> return ev(Ev.SettingsSub('a'))
+            "S13B" -> return ev(Ev.SettingsSub('b'))
+            "S13C" -> return ev(Ev.SettingsSub('c'))
+            "S13D" -> return ev(Ev.SettingsSub('d'))
+            "S14" -> return ev(Ev.ClearAsk)
+            "S14B" -> return ev(Ev.ExitAsk)
+        }
+        val screen = Screen.byId(id) ?: return "unknown state $id"
+        if (screen == Screen.PRACTICE && BtController.state.value.item == null) return ev(Ev.OpenItem(Item.char("永")))
+        if (screen == Screen.CONFIRM) BtController.debugSet { it.copy(confirm = it.confirm ?: Confirm.CLEAR) }
+        BtController.debugGoto(screen)
+        return BtController.state.value.line()
+    }
+
+    private fun dump(): String {
+        val lines = ArrayList<String>()
+        lines += "DUMP state ${BtController.state.value.line()}"
+        lines += "DUMP window=${WindowCtl.panelState} levelHint=${WindowCtl.levelHint}"
+        scene()?.dumpLines()?.let { lines += it }
+        lines.forEach { BtLog.i(it) }
+        return "${lines.size} lines"
+    }
+}

@@ -1,0 +1,67 @@
+package io.embodit.brushtip.ui
+
+import android.content.Context
+import android.os.SystemClock
+import io.embodit.brushtip.domain.GlyphData
+import io.embodit.brushtip.domain.GlyphLibrary
+import io.embodit.brushtip.domain.Item
+import io.embodit.brushtip.domain.Lessons
+import io.embodit.brushtip.domain.School
+import io.embodit.brushtip.domain.SchoolShapes
+import io.embodit.brushtip.domain.StrokePath
+import io.embodit.brushtip.domain.StyledGlyph
+import io.embodit.brushtip.platform.BtLog
+
+/**
+ * The bundled skeletons and the per-school outlines made from them (design N13: built on first use and cached; the 38
+ * lesson items of the chosen school are warmed up in the background at start). Thread-safe; cheap to call from Compose.
+ */
+object Content {
+    @Volatile var lib: GlyphLibrary = GlyphLibrary(emptyMap())
+        private set
+
+    private val styled = object : LinkedHashMap<String, StyledGlyph>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, StyledGlyph>?) = size > 400
+    }
+    private val paths = object : LinkedHashMap<String, List<StrokePath>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<StrokePath>>?) = size > 24
+    }
+
+    fun load(context: Context) {
+        if (lib.size > 0) return
+        val t0 = SystemClock.elapsedRealtime()
+        lib = runCatching { GlyphLibrary.parse(context.assets.open("strokes/glyphs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }) }
+            .onFailure { BtLog.e("CONTENT load failed: $it", it) }.getOrDefault(GlyphLibrary(emptyMap()))
+        BtLog.i("CONTENT glyphs=${lib.size} in ${SystemClock.elapsedRealtime() - t0} ms")
+    }
+
+    fun glyph(item: Item): GlyphData? = Lessons.glyphFor(item, lib)
+
+    fun styled(item: Item, school: School): StyledGlyph? {
+        val key = "${school.id}|${item.id}"
+        synchronized(this) { styled[key]?.let { return it } }
+        val g = glyph(item) ?: return null
+        val overrides = Lessons.overridesFor(item)
+        val s = runCatching { SchoolShapes.style(g.medians, school, overrides) }.onFailure { BtLog.e("CONTENT style ${item.id} ${school.id} failed: $it", it) }.getOrNull() ?: return null
+        synchronized(this) { styled[key] = s }
+        return s
+    }
+
+    /** The stroke paths of [item] laid out in a cell of [cellMm] (character height = 0.72 x cell, design `cells.charSize`). */
+    fun paths(item: Item, school: School, cellMm: Float): List<StrokePath> {
+        val key = "${school.id}|${item.id}|$cellMm"
+        synchronized(this) { paths[key]?.let { return it } }
+        val st = styled(item, school) ?: return emptyList()
+        val mmPerUnit = 0.72 * cellMm / 1024.0
+        val out = st.strokes.map { StrokePath.build(it, mmPerUnit) }
+        synchronized(this) { paths[key] = out }
+        return out
+    }
+
+    /** Background warm-up of one school's lesson items (design N13). */
+    fun warm(school: School) {
+        val t0 = SystemClock.elapsedRealtime()
+        Lessons.ALL.forEach { styled(it, school) }
+        BtLog.i("CONTENT warm school=${school.id} items=${Lessons.ALL.size} in ${SystemClock.elapsedRealtime() - t0} ms")
+    }
+}

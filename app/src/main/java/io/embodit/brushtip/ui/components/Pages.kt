@@ -1,0 +1,722 @@
+package io.embodit.brushtip.ui.components
+
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pico.spatial.ui.design.CircularProgressIndicator
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Slider
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.TextField
+import io.embodit.brushtip.BuildConfig
+import io.embodit.brushtip.R
+import io.embodit.brushtip.domain.Hand
+import io.embodit.brushtip.domain.Item
+import io.embodit.brushtip.domain.Lessons
+import io.embodit.brushtip.domain.School
+import io.embodit.brushtip.domain.SheetPreset
+import io.embodit.brushtip.domain.Speed
+import io.embodit.brushtip.domain.StrokeWords
+import io.embodit.brushtip.platform.Advance
+import io.embodit.brushtip.platform.Lang
+import io.embodit.brushtip.platform.Volume
+import io.embodit.brushtip.ui.BtUiState
+import io.embodit.brushtip.ui.Confirm
+import io.embodit.brushtip.ui.Content
+import io.embodit.brushtip.ui.Ev
+import io.embodit.brushtip.ui.Screen
+import io.embodit.brushtip.ui.debug.probe
+import io.embodit.brushtip.ui.theme.BtColors
+import io.embodit.brushtip.ui.theme.BtType
+import io.embodit.brushtip.ui.window.WindowCtl
+import kotlinx.coroutines.delay
+
+/** The window's content for the current state (design `states[].panel`). */
+@Composable
+internal fun WindowContent(state: BtUiState, onEvent: (Ev) -> Unit) {
+    when (state.screen) {
+        Screen.LOADING -> LoadingPage()
+        Screen.WELCOME -> WelcomePage(onEvent)
+        Screen.FIND_DESK -> FindDeskPage(onEvent)
+        Screen.DROP_FRAME -> DropPage(state, onEvent)
+        Screen.ALIGN, Screen.REALIGN -> AlignPage(state, onEvent)
+        Screen.ALIGNED -> AlignedPage()
+        Screen.COPYBOOK -> if (state.schoolPicker) SchoolPage(state, onEvent) else CopybookPage(state, onEvent)
+        Screen.PRACTICE -> if (state.more) MorePage(state, onEvent) else PracticePage(state, onEvent)
+        Screen.DONE -> DonePage(state, onEvent)
+        Screen.ANY_CHAR -> AnyCharPage(state, onEvent)
+        Screen.IMPORT -> ImportPage(state, onEvent)
+        Screen.SETTINGS -> when (state.settingsSub) {
+            'a' -> PaperSettings(state, onEvent)
+            'b' -> BrushSettings(state, onEvent)
+            'c' -> SoundSettings(state, onEvent)
+            'd' -> AboutPage(state, onEvent)
+            'h' -> HowToPage(onEvent)
+            else -> SettingsHome(state, onEvent)
+        }
+        Screen.CONFIRM -> ConfirmPage(state, onEvent)
+        Screen.PAPER_THERE -> PaperTherePage(state, onEvent)
+        Screen.VIRTUAL_DESK -> DeskPage(state, onEvent)
+        Screen.LOST -> LostPage(state, onEvent)
+        Screen.NO_PERMISSION -> PermissionPage(state, onEvent)
+        Screen.TRACE_IMAGE -> TracePage(state, onEvent)
+    }
+}
+
+// ================================================================================================= helpers
+
+@Composable
+private fun BackKey(name: String = "back", onClick: () -> Unit) = IconKey(R.drawable.ic_arrow_back, rs(R.string.back), name, onClick = onClick)
+
+/** The mute key that stays on the main pages (profile B31 exception "常显静音", D15). */
+@Composable
+private fun MuteKey(state: BtUiState, onEvent: (Ev) -> Unit) =
+    IconKey(if (state.prefs.muted) R.drawable.ic_volume_off else R.drawable.ic_volume_up, rs(if (state.prefs.muted) R.string.unmute else R.string.mute), "mute") { onEvent(Ev.SetMuted(!state.prefs.muted)) }
+
+/**
+ * A forward key (下一笔 / 写完了 / 下一个字 / 对好了, design `input.penGrip`): fires on release over the key (the system
+ * button), or in dwell mode after the gaze rests on it 0.8 s.
+ */
+@Composable
+private fun ForwardKey(state: BtUiState, text: String, name: String, kind: KeyKind = KeyKind.PRIMARY, icon: Int? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dwell = state.prefs.advance == Advance.DWELL
+    Key(text, name, kind, icon, modifier = if (dwell) modifier.dwell(name, onClick) else modifier, onClick = onClick)
+}
+
+/** Gaze dwell: hovering 0.8 s fires [onFire] once per hover (design T6 option "注视停留 0.8 秒"). */
+@Composable
+internal fun Modifier.dwell(name: String, onFire: () -> Unit): Modifier {
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    val fire = remember(onFire) { Runnable { io.embodit.brushtip.platform.BtLog.i("DWELL fire $name"); onFire() } }
+    DisposableEffect(Unit) { onDispose { handler.removeCallbacksAndMessages(null) } }
+    return this.pointerInput(name) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                when (e.type) {
+                    PointerEventType.Enter -> {
+                        handler.removeCallbacksAndMessages(null)
+                        handler.postDelayed(fire, 800)
+                    }
+                    PointerEventType.Exit, PointerEventType.Press -> handler.removeCallbacksAndMessages(null)
+                    else -> Unit
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun schoolName(s: School): String = rs(when (s.id) { "liu" -> R.string.school_liu; "ou" -> R.string.school_ou; "zhao" -> R.string.school_zhao; else -> R.string.school_yan })
+
+@Composable
+internal fun setName(i: Int): String = rs(listOf(R.string.set_basics, R.string.set_count, R.string.set_people, R.string.set_nature, R.string.set_yong, R.string.set_door, R.string.set_mine)[i.coerceIn(0, 6)])
+
+@Composable
+private fun setSlogan(i: Int): String = rs(listOf(R.string.set_basics_slogan, R.string.set_count_slogan, R.string.set_people_slogan, R.string.set_nature_slogan, R.string.set_yong_slogan, R.string.set_door_slogan, R.string.set_mine_slogan)[i.coerceIn(0, 6)])
+
+/** The character with pinyin-free English gloss (design i18n: the character itself is never translated). */
+@Composable
+internal fun itemLabel(item: Item, state: BtUiState): String {
+    if (item.isStroke) {
+        val kinds = Content.styled(item, state.school)?.strokes?.firstOrNull()?.kinds ?: emptyList()
+        return StrokeWords.nameWithPinyin(kinds, zhUi())
+    }
+    return item.ch
+}
+
+@Composable
+private fun Big(text: String, name: String, color: Color = PicoTheme.colorScheme.labelPrimary, align: TextAlign = TextAlign.Center) =
+    Line(text, name, BtType.titleLarge, 3, color, align, Modifier.fillMaxWidth())
+
+@Composable
+private fun Small(text: String, name: String, lines: Int = 3, align: TextAlign = TextAlign.Center) =
+    Line(text, name, BtType.bodySmall, lines, PicoTheme.colorScheme.labelSecondary, align, Modifier.fillMaxWidth())
+
+// ================================================================================================= S00 / S01 / S02
+
+@Composable
+private fun LoadingPage() {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        CircularProgressIndicator(modifier = Modifier.size(56.dp))
+        Big(rs(R.string.loading), "loading")
+    }
+}
+
+@Composable
+private fun WelcomePage(onEvent: (Ev) -> Unit) {
+    Page(null, bottom = {
+        Key(rs(R.string.try_virtual), "try_virtual", modifier = Modifier.weight(1f)) { onEvent(Ev.TryVirtual) }
+        Key(rs(R.string.start), "start", KeyKind.PRIMARY, R.drawable.ic_brush, modifier = Modifier.weight(1f)) { onEvent(Ev.Start) }
+    }) {
+        Big(rs(R.string.app_title), "app_title")
+        Line(rs(R.string.welcome_1), "welcome_1", BtType.body, 3, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Line(rs(R.string.welcome_2), "welcome_2", BtType.bodySmall, 3, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Small(rs(R.string.welcome_3), "welcome_3")
+    }
+}
+
+@Composable
+private fun FindDeskPage(onEvent: (Ev) -> Unit) {
+    Page(null, bottom = { Key(rs(R.string.use_virtual_now), "use_virtual_now", icon = R.drawable.ic_desk, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.UseVirtual) } }) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(modifier = Modifier.size(64.dp)) }
+        Big(rs(R.string.find_desk), "find_desk")
+        Small(rs(R.string.find_desk_sub), "find_desk_sub")
+    }
+}
+
+// ================================================================================================= S03 / S04 / S06 / S19
+
+@Composable
+private fun DropPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val a = state.align
+    val canCancel = a?.previous != null || state.returnTo != null
+    Page(rs(R.string.drop_title), bottom = if (canCancel) ({ Key(rs(R.string.cancel), "drop_cancel", modifier = Modifier.fillMaxWidth()) { onEvent(Ev.AlignCancel) } }) else null) {
+        Small(rs(R.string.drop_sub), "drop_sub", align = TextAlign.Start)
+        LabelRow(rs(R.string.paper_size), "paper_size") {}
+        Segments(
+            listOf(SheetPreset.A4 to "A4", SheetPreset.XUAN28 to "28 × 28", SheetPreset.XUAN34 to "34 × 34", SheetPreset.CUSTOM to rs(R.string.custom)),
+            a?.preset ?: SheetPreset.A4, "preset", 100,
+        ) { onEvent(Ev.Preset(it)) }
+        Small(rs(R.string.drop_ray_hint), "drop_ray_hint", align = TextAlign.Start)
+    }
+}
+
+@Composable
+internal fun alignHint(state: BtUiState): String {
+    val a = state.align ?: return ""
+    val d = a.draft ?: return rs(R.string.drop_title)
+    if (a.realign) return rs(R.string.realign_title)
+    val i = d.nextCorner ?: return rs(R.string.align_all)
+    return rs(R.string.align_corner, i + 1, rs(listOf(R.string.corner_ll, R.string.corner_lr, R.string.corner_ur, R.string.corner_ul)[i]))
+}
+
+@Composable
+private fun AlignPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val a = state.align
+    val realign = state.screen == Screen.REALIGN
+    Page(alignHint(state), bottom = {
+        if (realign || a?.previous != null && state.returnTo != null) Key(rs(R.string.cancel), "align_cancel", modifier = Modifier.weight(1f)) { onEvent(Ev.AlignCancel) }
+        else Key(rs(R.string.redo), "align_redo", icon = R.drawable.ic_restart_alt, modifier = Modifier.weight(1f)) { onEvent(Ev.AlignRedo) }
+        ForwardKey(state, rs(R.string.aligned_ok), "align_done", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.AlignDone) }
+    }) {
+        if (realign) Small(rs(R.string.realign_sub), "realign_sub", align = TextAlign.Start)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) {
+            CornerDiagram(a?.draft?.moved ?: List(4) { false }, a?.draft?.nextCorner)
+            Line(rs(R.string.stick_turn), "stick_turn", BtType.bodySmall, 3, modifier = Modifier.weight(1f))
+        }
+        LabelRow(rs(R.string.lift_q, String.format(java.util.Locale.US, "%+.0f", a?.liftMm ?: 0f)), "lift") {
+            IconKey(R.drawable.ic_remove, rs(R.string.lift_down), "lift_down") { onEvent(Ev.Lift(-1f)) }
+            IconKey(R.drawable.ic_add, rs(R.string.lift_up), "lift_up") { onEvent(Ev.Lift(1f)) }
+        }
+    }
+}
+
+/** Four corners ① near left … ④ far left: green = placed, amber = the one to drag (design S04). */
+@Composable
+private fun CornerDiagram(moved: List<Boolean>, next: Int?) {
+    Box(Modifier.size(width = 120.dp, height = 132.dp).clip(RoundedCornerShape(12.dp)).background(BtColors.CardFill).probe("corners")) {
+        val pos = listOf(Alignment.BottomStart, Alignment.BottomEnd, Alignment.TopEnd, Alignment.TopStart)
+        pos.forEachIndexed { i, al ->
+            val c = when {
+                moved[i] -> BtColors.CornerOk
+                next == i -> BtColors.CornerNow
+                else -> BtColors.CardInkDim
+            }
+            Box(Modifier.align(al).padding(10.dp).size(34.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+                Text(if (moved[i]) "✓" else "${i + 1}", color = BtColors.OnFill, style = BtType.label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlignedPage() {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(painter = painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(72.dp), tint = BtColors.Success)
+        Big(rs(R.string.aligned), "aligned")
+    }
+}
+
+// ================================================================================================= S07 copybook
+
+@Composable
+private fun CopybookPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        // left: seven set rows (one control, design M2)
+        Column(Modifier.width(176.dp).fillMaxHeight().probe("set_list"), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+            for (i in 0..6) {
+                val sel = state.setIndex == i
+                Box(
+                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (sel) BtColors.SelectedRow else Color.Transparent).clickable { onEvent(Ev.PickSet(i)) }.padding(horizontal = 12.dp).probe("set_$i"),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(setName(i), style = BtType.bodySmall, color = if (sel) BtColors.OnFill else PicoTheme.colorScheme.labelPrimary, maxLines = 2, onTextLayout = fits("text/set_$i"))
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Line(setSlogan(state.setIndex), "slogan", BtType.bodySmall, 3, modifier = Modifier.weight(1f))
+                Key(schoolName(state.school) + " ›", "school", icon = R.drawable.ic_school) { onEvent(Ev.OpenSchools) }
+            }
+            if (state.setIndex == 6) MineCards(state, onEvent) else SetCells(state, onEvent)
+        }
+    }
+}
+
+@Composable
+private fun SetCells(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val set = Lessons.SETS[state.setIndex]
+    val items = set.items
+    val perRow = if (items.size > 5) 4 else 3
+    Column(Modifier.fillMaxWidth().probe("cells"), verticalArrangement = Arrangement.spacedBy(GAP)) {
+        items.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                row.forEach { item ->
+                    val p = state.progress.of(item.id)
+                    Column(
+                        Modifier.size(width = 64.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.OpenItem(item)) }.probe("cell_${item.id}"),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        GlyphCanvas(item, state.school, 52.dp, BtColors.CardInk)
+                        Spacer(Modifier.height(4.dp))
+                        Dot(if (p.practiced) BtColors.Success else if (p.watched) BtColors.CardInkDim else Color.Transparent)
+                    }
+                }
+            }
+        }
+    }
+    val done = items.count { state.progress.of(it.id).practiced }
+    Line(rs(R.string.practised_n, done, items.size), "practised_n", BtType.bodySmall, 1)
+    Key(rs(R.string.start_set), "start_set", KeyKind.PRIMARY, R.drawable.ic_play_arrow, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.StartSet) }
+}
+
+@Composable
+private fun MineCards(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Key(rs(R.string.any_char), "any_char", icon = R.drawable.ic_keyboard, modifier = Modifier.fillMaxWidth().height(80.dp), height = 80.dp) { onEvent(Ev.AnyCharOpen) }
+    Small(rs(R.string.any_char_sub), "any_char_sub", 2, TextAlign.Start)
+    Key(rs(R.string.import_img), "import_img", icon = R.drawable.ic_image, modifier = Modifier.fillMaxWidth().height(80.dp), height = 80.dp) { onEvent(Ev.ImportOpen) }
+    Small(rs(R.string.import_img_sub), "import_img_sub", 2, TextAlign.Start)
+}
+
+@Composable
+private fun SchoolPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.school_title), leading = { BackKey("school_back") { onEvent(Ev.PickSchool(null)) } }) {
+        val sample = Item.char("永")
+        School.ALL.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                row.forEach { sc ->
+                    val sel = sc.id == state.school.id
+                    Row(
+                        Modifier.weight(1f).height(128.dp).clip(RoundedCornerShape(18.dp)).background(if (sel) BtColors.SelectedRow else BtColors.CardFill).clickable { onEvent(Ev.PickSchool(sc.id)) }.padding(10.dp).probe("school_${sc.id}"),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlyphCanvas(sample, sc, 76.dp, if (sel) BtColors.OnFill else BtColors.CardInk)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            val ink = if (sel) BtColors.OnFill else BtColors.CardInk
+                            Text(schoolName(sc), style = BtType.body.copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1, onTextLayout = fits("text/school_name_${sc.id}"))
+                            Text(rs(schoolTrait(sc)), style = BtType.label, color = ink, maxLines = 2, onTextLayout = fits("text/school_trait_${sc.id}"))
+                            Text(rs(schoolStele(sc)), style = BtType.label, color = ink, maxLines = 2, onTextLayout = fits("text/school_stele_${sc.id}"))
+                        }
+                    }
+                }
+            }
+        }
+        Small(rs(R.string.school_note), "school_note", 2)
+    }
+}
+
+private fun schoolTrait(s: School) = when (s.id) { "liu" -> R.string.school_liu_trait; "ou" -> R.string.school_ou_trait; "zhao" -> R.string.school_zhao_trait; else -> R.string.school_yan_trait }
+
+private fun schoolStele(s: School) = when (s.id) { "liu" -> R.string.school_liu_stele; "ou" -> R.string.school_ou_stele; "zhao" -> R.string.school_zhao_stele; else -> R.string.school_yan_stele }
+
+// ================================================================================================= S09 practice
+
+@Composable
+internal fun strokeLabel(state: BtUiState): String {
+    val item = state.item ?: return ""
+    val st = Content.styled(item, state.school)?.strokes?.getOrNull(state.stroke) ?: return ""
+    return rs(R.string.stroke_of, StrokeWords.name(st.kinds, zhUi()), state.stroke + 1, state.strokeCount)
+}
+
+@Composable
+private fun mnemonic(state: BtUiState): String {
+    val item = state.item ?: return ""
+    val st = Content.styled(item, state.school)?.strokes?.getOrNull(state.stroke) ?: return ""
+    val zh = zhUi()
+    val base = StrokeWords.mnemonic(st.kinds, zh, state.school.k.entry, st.needle)
+    val yong = if (item.ch == "永" && !item.isStroke) StrokeWords.yongTerms(state.stroke, zh) else null
+    return if (yong != null) "$base · $yong" else base
+}
+
+@Composable
+private fun PracticePage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val item = state.item ?: return
+    val last = state.stroke + 1 >= state.strokeCount
+    Page(null, bottom = {
+        Key(rs(R.string.replay), "replay", icon = R.drawable.ic_replay, modifier = Modifier.weight(1f)) { onEvent(Ev.Replay) }
+        Key(rs(if (state.playing) R.string.pause else R.string.resume), "play_pause", icon = if (state.playing) R.drawable.ic_pause else R.drawable.ic_play_arrow, modifier = Modifier.weight(1f)) { onEvent(Ev.PlayPause) }
+        Key(rs(R.string.more), "more", icon = R.drawable.ic_more, modifier = Modifier.weight(1f)) { onEvent(Ev.More(true)) }
+        ForwardKey(state, rs(if (last) R.string.written else R.string.next_stroke), "next", icon = R.drawable.ic_skip_next, modifier = Modifier.weight(1f)) { onEvent(Ev.Next) }
+    }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill), contentAlignment = Alignment.Center) {
+                GlyphCanvas(item, state.school, 64.dp, BtColors.CardInk, highlight = state.stroke, accent = BtColors.Warning)
+            }
+            Column(Modifier.weight(1f)) {
+                Line(if (item.isStroke) itemLabel(item, state) else item.ch + (if (!zhUi()) " · " + rs(R.string.char_en_hint) else ""), "char", BtType.bodySmall, 1, PicoTheme.colorScheme.labelSecondary)
+                Line(strokeLabel(state), "stroke_label", BtType.title, 2)
+            }
+            MuteKey(state, onEvent)
+        }
+        Line(mnemonic(state), "mnemonic", BtType.body, 3, modifier = Modifier.fillMaxWidth())
+        StrokeList(state, onEvent)
+    }
+}
+
+/** The stroke list: one small picture per stroke, the current one lit; tap one to jump there (one control, design M2). */
+@Composable
+private fun StrokeList(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val item = state.item ?: return
+    val g = Content.styled(item, state.school) ?: return
+    val n = g.strokes.size
+    val perRow = if (n <= 7) n else (n + 1) / 2
+    Column(Modifier.fillMaxWidth().probe("stroke_list"), verticalArrangement = Arrangement.spacedBy(GAP)) {
+        (0 until n).chunked(perRow.coerceAtLeast(1)).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                row.forEach { i ->
+                    val cur = i == state.stroke
+                    Box(
+                        Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(if (cur) BtColors.Accent else BtColors.CardFill).clickable { onEvent(Ev.GoStroke(i)) }.probe("stroke_$i"),
+                        contentAlignment = Alignment.Center,
+                    ) { GlyphCanvas(g, 46.dp, if (cur) BtColors.OnAccent else BtColors.CardInk, only = i) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MorePage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val p = state.prefs
+    Page(rs(R.string.more_title), leading = { BackKey("more_back") { onEvent(Ev.More(false)) } }, bottom = {
+        Key(rs(R.string.prev_stroke), "prev", icon = R.drawable.ic_skip_previous, enabled = state.stroke > 0, modifier = Modifier.weight(1f)) { onEvent(Ev.Prev) }
+        ForwardKey(state, rs(R.string.written), "written", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.Written) }
+    }) {
+        LabelRow(rs(R.string.speed), "speed") {
+            Segments(listOf(Speed.SLOW to rs(R.string.speed_slow), Speed.NORMAL to rs(R.string.speed_normal), Speed.FAST to rs(R.string.speed_fast)), p.speed, "speed", 72) { onEvent(Ev.SetSpeed(it)) }
+        }
+        SwitchRow(rs(if (p.traceOutline) R.string.outline_on else R.string.outline_off), p.traceOutline, "outline") { onEvent(Ev.SetOutline(it)) }
+        SwitchRow(rs(if (p.autoPlay) R.string.autoplay_on else R.string.autoplay_off), p.autoPlay, "autoplay") { onEvent(Ev.SetAutoPlay(it)) }
+        SwitchRow(rs(if (p.muted) R.string.muted_on else R.string.muted_off), p.muted, "mute_row") { onEvent(Ev.SetMuted(it)) }
+    }
+}
+
+// ================================================================================================= S10 done
+
+@Composable
+private fun DonePage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val item = state.item ?: return
+    val full = state.paperFull
+    Page(null, bottom = {
+        if (full) {
+            Key(rs(R.string.realign), "realign", icon = R.drawable.ic_crop_free, modifier = Modifier.weight(1f)) { onEvent(Ev.Realign) }
+            Key(rs(R.string.back_copybook), "back_copybook", modifier = Modifier.weight(1f)) { onEvent(Ev.BackToCopybook) }
+            ForwardKey(state, rs(R.string.paper_back), "paper_back", modifier = Modifier.weight(1.3f)) { onEvent(Ev.PaperBack) }
+        } else {
+            Key(rs(R.string.again), "again", icon = R.drawable.ic_replay, modifier = Modifier.weight(1f)) { onEvent(Ev.Again) }
+            Key(rs(R.string.back_copybook), "back_copybook", modifier = Modifier.weight(1f)) { onEvent(Ev.BackToCopybook) }
+            ForwardKey(state, rs(R.string.next_item), "next_item", icon = R.drawable.ic_skip_next, modifier = Modifier.weight(1f)) { onEvent(Ev.NextItem) }
+        }
+    }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(88.dp).clip(RoundedCornerShape(16.dp)).background(BtColors.CardFill), contentAlignment = Alignment.Center) {
+                GlyphCanvas(item, state.school, 80.dp, BtColors.CardInk)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Line(rs(R.string.done_title, itemLabel(item, state)), "done_title", BtType.titleLarge, 2)
+                Line(rs(if (full) R.string.paper_full else R.string.compare_hint), "done_sub", BtType.body, 2)
+            }
+        }
+        SwitchRow(rs(if (state.compare) R.string.compare_on else R.string.compare_off), state.compare, "compare") { onEvent(Ev.SetCompare(it)) }
+        Small(rs(R.string.done_note, schoolName(state.school)), "done_note", 3, TextAlign.Start)
+    }
+}
+
+// ================================================================================================= S11 / S12 / S20
+
+@Composable
+private fun AnyCharPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.any_char), leading = { BackKey("any_back") { onEvent(Ev.BackToCopybook) } }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            TextField(
+                value = state.anyText,
+                onValueChange = { onEvent(Ev.AnyText(it)) },
+                modifier = Modifier.weight(1f).heightIn(min = 64.dp).probe("any_input"),
+                singleLine = true,
+                placeholder = { Text(rs(R.string.any_placeholder), style = BtType.bodySmall) },
+            )
+            Key(rs(R.string.any_go), "any_go", KeyKind.PRIMARY, enabled = state.anyText.isNotBlank()) { onEvent(Ev.AnySubmit) }
+        }
+        state.anyMissing?.let { InlineBar(rs(R.string.any_missing, it), "any_missing", warn = true) }
+        Key(rs(R.string.today_char), "today", icon = R.drawable.ic_shuffle, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Today) }
+        val recent = state.progress.recent
+        if (recent.isNotEmpty()) {
+            Line(rs(R.string.recent), "recent_label", BtType.bodySmall, 1)
+            Row(Modifier.fillMaxWidth().probe("recent"), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                recent.take(7).forEach { ch ->
+                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.Recent(ch)) }.probe("recent_$ch"), contentAlignment = Alignment.Center) {
+                        GlyphCanvas(Item.char(ch), state.school, 48.dp, BtColors.CardInk)
+                    }
+                }
+            }
+        } else Small(rs(R.string.any_lib, Content.lib.size), "any_lib", 2)
+    }
+}
+
+@Composable
+private fun ImportPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val im = state.import
+    val has = im.uri != null || im.sample
+    Page(rs(R.string.import_img), leading = { BackKey("import_back") { onEvent(Ev.BackToCopybook) } }, bottom = {
+        ForwardKey(state, rs(R.string.use_this), "use_this", modifier = Modifier.fillMaxWidth()) { if (has) onEvent(Ev.ImportUse) }
+    }) {
+        Key(rs(if (has) R.string.pick_other else R.string.pick_image), "pick_image", icon = R.drawable.ic_image, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.ImportPick) }
+        LabelRow(rs(R.string.scale_pct, im.scalePct), "scale") {
+            IconKey(R.drawable.ic_remove, rs(R.string.smaller), "scale_down", enabled = has) { onEvent(Ev.ImportScale(-10)) }
+            IconKey(R.drawable.ic_add, rs(R.string.bigger), "scale_up", enabled = has) { onEvent(Ev.ImportScale(10)) }
+        }
+        SwitchRow(rs(if (im.grid) R.string.grid_on else R.string.grid_off), im.grid, "grid") { onEvent(Ev.ImportGrid(it)) }
+        Small(rs(R.string.import_honest), "import_honest", 3, TextAlign.Start)
+    }
+}
+
+@Composable
+private fun TracePage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val im = state.import
+    Page(rs(R.string.trace_title), bottom = {
+        Key(rs(R.string.pick_other), "trace_other", icon = R.drawable.ic_image, modifier = Modifier.weight(1f)) { onEvent(Ev.ImportOpen) }
+        ForwardKey(state, rs(R.string.written), "trace_done", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.ImportUse) }
+    }) {
+        Line(rs(R.string.trace_sub), "trace_sub", BtType.body, 2)
+        LabelRow(rs(R.string.scale_pct, im.scalePct), "trace_scale") {
+            IconKey(R.drawable.ic_remove, rs(R.string.smaller), "trace_scale_down") { onEvent(Ev.ImportScale(-10)) }
+            IconKey(R.drawable.ic_add, rs(R.string.bigger), "trace_scale_up") { onEvent(Ev.ImportScale(10)) }
+        }
+        Small(rs(R.string.import_honest), "trace_honest", 3, TextAlign.Start)
+    }
+}
+
+// ================================================================================================= S13 settings
+
+@Composable
+private fun SettingsHome(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.tab_settings), trailing = { MuteKey(state, onEvent) }, bottom = {
+        Key(rs(R.string.recall), "recall", icon = R.drawable.ic_center_focus_strong, modifier = Modifier.weight(1f)) { onEvent(Ev.Recall) }
+        Key(rs(R.string.quit), "quit", KeyKind.DANGER, R.drawable.ic_logout, modifier = Modifier.weight(1f)) { onEvent(Ev.ExitAsk) }
+    }) {
+        EntryRow(rs(R.string.set_paper), null, "sub_paper", R.drawable.ic_crop_free) { onEvent(Ev.SettingsSub('a')) }
+        EntryRow(rs(R.string.set_brush), null, "sub_brush", R.drawable.ic_brush) { onEvent(Ev.SettingsSub('b')) }
+        EntryRow(rs(R.string.set_sound), null, "sub_sound", R.drawable.ic_volume_up) { onEvent(Ev.SettingsSub('c')) }
+        EntryRow(rs(R.string.set_howto), null, "sub_howto", R.drawable.ic_info) { onEvent(Ev.SettingsSub('h')) }
+    }
+}
+
+@Composable
+private fun PaperSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val virtual = state.frame?.virtual != false
+    val g = state.grid
+    Page(rs(R.string.set_paper), leading = { BackKey("paper_back_key") { onEvent(Ev.SettingsSub(null)) } }) {
+        LabelRow(rs(R.string.cell_size, state.prefs.cellMm.toInt()) + (g?.let { " · ${it.cols} × ${it.rows}" } ?: ""), "cell") {
+            IconKey(R.drawable.ic_remove, rs(R.string.smaller), "cell_down") { onEvent(Ev.CellSize(-5f)) }
+            IconKey(R.drawable.ic_add, rs(R.string.bigger), "cell_up") { onEvent(Ev.CellSize(5f)) }
+        }
+        if (g?.shrunk == true) InlineBar(rs(R.string.cell_shrunk), "cell_shrunk", warn = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Key(rs(R.string.paper_back), "paper_back_row", modifier = Modifier.weight(1f)) { onEvent(Ev.PaperBack) }
+            Key(rs(R.string.realign), "realign_row", icon = R.drawable.ic_crop_free, enabled = !virtual, modifier = Modifier.weight(1f)) { onEvent(Ev.Realign) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Key(rs(R.string.reposition), "reposition", enabled = !virtual, modifier = Modifier.weight(1f)) { onEvent(Ev.Reposition) }
+            if (virtual) Key(rs(if (state.deskSeen) R.string.desk_found_real else R.string.have_real_paper), "have_real", icon = R.drawable.ic_desk, modifier = Modifier.weight(1f)) { onEvent(Ev.HaveRealPaper) }
+            else Key(rs(R.string.use_virtual), "use_virtual", icon = R.drawable.ic_desk, modifier = Modifier.weight(1f)) { onEvent(Ev.UseVirtual) }
+        }
+    }
+}
+
+@Composable
+private fun BrushSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val p = state.prefs
+    Page(rs(R.string.set_brush), leading = { BackKey("brush_back") { onEvent(Ev.SettingsSub(null)) } }, bottom = {
+        Key(rs(R.string.recall), "recall_b", icon = R.drawable.ic_center_focus_strong, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Recall) }
+    }) {
+        LabelRow(rs(R.string.hand), "hand") { Segments(listOf(Hand.LEFT to rs(R.string.hand_left), Hand.RIGHT to rs(R.string.hand_right)), p.hand, "hand", 88) { onEvent(Ev.SetHand(it)) } }
+        LabelRow(rs(R.string.advance), "advance") { Segments(listOf(Advance.PINCH to rs(R.string.advance_pinch), Advance.DWELL to rs(R.string.advance_dwell)), p.advance, "advance", 96) { onEvent(Ev.SetAdvance(it)) } }
+        OpacityRow(p.brushOpacity) { onEvent(Ev.SetOpacity(it)) }
+    }
+}
+
+@Composable
+private fun OpacityRow(value: Int, onSet: (Int) -> Unit) {
+    var v by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        Line(rs(R.string.opacity, v.toInt()), "opacity_label", BtType.bodySmall, 2, modifier = Modifier.width(150.dp))
+        Slider(value = v, onValueChange = { v = it }, onValueChangeFinished = { onSet(v.toInt()) }, valueRange = 40f..90f, modifier = Modifier.weight(1f).height(48.dp).probe("opacity"))
+    }
+}
+
+@Composable
+private fun SoundSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val p = state.prefs
+    Page(rs(R.string.set_sound), leading = { BackKey("sound_back") { onEvent(Ev.SettingsSub(null)) } }) {
+        LabelRow(rs(R.string.volume), "volume") {
+            Segments(listOf<Pair<Volume?, String>>(null to rs(R.string.vol_mute), Volume.LOW to rs(R.string.vol_low), Volume.MID to rs(R.string.vol_mid), Volume.HIGH to rs(R.string.vol_high)), if (p.muted) null else p.volume, "volume", 64) { onEvent(Ev.SetVolume(it)) }
+        }
+        LabelRow(rs(R.string.lang), "lang") {
+            Segments(listOf(Lang.SYSTEM to rs(R.string.lang_system), Lang.ZH to "中文", Lang.EN to "English"), p.lang, "lang", 72) { onEvent(Ev.SetLang(it)) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Key(rs(R.string.clear_progress), "clear", KeyKind.DANGER, R.drawable.ic_delete_sweep, modifier = Modifier.weight(1f)) { onEvent(Ev.ClearAsk) }
+            Key(rs(R.string.about), "about", icon = R.drawable.ic_info, modifier = Modifier.weight(1f)) { onEvent(Ev.SettingsSub('d')) }
+        }
+    }
+}
+
+@Composable
+private fun AboutPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.about), leading = { BackKey("about_back") { onEvent(Ev.SettingsSub('c')) } }) {
+        Line(rs(R.string.about_version, BuildConfig.VERSION_NAME), "about_version", BtType.bodySmall, 1)
+        Line(rs(R.string.about_data), "about_data", BtType.bodySmall, 4)
+        Line(rs(R.string.about_schools), "about_schools", BtType.bodySmall, 3)
+        Line(rs(R.string.about_credits), "about_credits", BtType.bodySmall, 3)
+    }
+}
+
+/** 怎么操作 (profile B19): one line per main action, the hand gesture and the controller way. */
+@Composable
+private fun HowToPage(onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.how_to_title), leading = { BackKey("howto_back") { onEvent(Ev.SettingsSub(null)) } }) {
+        listOf(R.string.how_to_press to R.drawable.ic_check, R.string.how_to_drop to R.drawable.ic_crop_free, R.string.how_to_corner to R.drawable.ic_open_with, R.string.how_to_write to R.drawable.ic_brush, R.string.how_to_panel to R.drawable.ic_center_focus_strong).forEachIndexed { i, (t, ic) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painter = painterResource(ic), contentDescription = null, modifier = Modifier.size(24.dp), tint = PicoTheme.colorScheme.labelPrimary)
+                Line(rs(t), "how_to_$i", BtType.bodySmall, 3, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val exit = state.confirm == Confirm.EXIT
+    Page(null, bottom = {
+        Key(rs(R.string.cancel), "confirm_cancel", modifier = Modifier.weight(1f)) { onEvent(Ev.ConfirmCancel) }
+        Key(rs(if (exit) R.string.quit_yes else R.string.clear_yes), "confirm_yes", KeyKind.DANGER, if (exit) R.drawable.ic_logout else R.drawable.ic_delete_sweep, modifier = Modifier.weight(1f)) { onEvent(Ev.ConfirmYes) }
+    }) {
+        Big(rs(if (exit) R.string.quit_q else R.string.clear_q), "confirm_q")
+        Small(rs(if (exit) R.string.quit_sub else R.string.clear_sub), "confirm_sub")
+    }
+}
+
+// ================================================================================================= S15 / S16 / S17 / S18
+
+@Composable
+private fun PaperTherePage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(null, bottom = {
+        Key(rs(R.string.realign), "there_realign", icon = R.drawable.ic_crop_free, modifier = Modifier.weight(1f)) { onEvent(Ev.Realign) }
+        Key(rs(R.string.still_there), "still_there", KeyKind.PRIMARY, R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.PaperStill) }
+    }) {
+        Big(rs(R.string.paper_there_q), "paper_there_q")
+        val last = state.progress.lastItem?.let { Item.parse(it) }
+        if (last != null) Small(rs(R.string.back_to, itemLabel(last, state), state.progress.lastStroke + 1), "back_to")
+        if (state.anchorBehind) InlineBar(rs(R.string.paper_behind), "paper_behind", warn = true)
+    }
+}
+
+@Composable
+private fun DeskPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(rs(R.string.desk_title), bottom = {
+        Key(rs(R.string.desk_to_me), "desk_to_me", icon = R.drawable.ic_center_focus_strong, enabled = !state.headSample, modifier = Modifier.weight(1f)) { onEvent(Ev.DeskToMe) }
+        Key(rs(R.string.continue_), "desk_continue", KeyKind.PRIMARY, modifier = Modifier.weight(1f)) { onEvent(Ev.DeskContinue) }
+    }) {
+        if (state.headSample) InlineBar(rs(R.string.look_ahead_still), "look_ahead", warn = true)
+        else Small(rs(R.string.desk_sub), "desk_sub", 3, TextAlign.Start)
+        LabelRow(rs(R.string.desk_height, state.prefs.deskHeightCm), "desk_height") {
+            IconKey(R.drawable.ic_remove, rs(R.string.lower), "desk_down") { onEvent(Ev.DeskHeight(-1)) }
+            IconKey(R.drawable.ic_add, rs(R.string.higher), "desk_up") { onEvent(Ev.DeskHeight(1)) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Key(rs(R.string.turn_left), "desk_left", icon = R.drawable.ic_rotate_left, modifier = Modifier.weight(1f)) { onEvent(Ev.DeskTurn(5f)) }
+            Key(rs(R.string.turn_right), "desk_right", icon = R.drawable.ic_rotate_right, modifier = Modifier.weight(1f)) { onEvent(Ev.DeskTurn(-5f)) }
+        }
+    }
+}
+
+@Composable
+private fun LostPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(state.lostSinceMs) {
+        while (true) {
+            delay(500)
+            now = android.os.SystemClock.elapsedRealtime()
+        }
+    }
+    val late = now - state.lostSinceMs > 5000
+    Page(null, bottom = if (late) ({ Key(rs(R.string.realign), "lost_realign", icon = R.drawable.ic_crop_free, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Realign) } }) else null) {
+        Big(rs(R.string.lost_title), "lost_title")
+        Small(rs(R.string.lost_sub), "lost_sub")
+    }
+}
+
+@Composable
+private fun PermissionPage(state: BtUiState, onEvent: (Ev) -> Unit) {
+    Page(null, bottom = {
+        Key(rs(R.string.virtual_first), "virtual_first", icon = R.drawable.ic_desk, modifier = Modifier.weight(1f)) { onEvent(Ev.UseVirtual) }
+        Key(rs(if (state.permissionDenied > 1) R.string.go_settings else R.string.grant), "grant", KeyKind.PRIMARY, modifier = Modifier.weight(1f)) { onEvent(Ev.Grant) }
+    }) {
+        Big(rs(R.string.perm_title), "perm_title")
+        Small(rs(R.string.perm_sub), "perm_sub")
+    }
+}
+
+/** Shown on the plates when the window was closed by the user (design M8: the window can always be called back). */
+@Composable
+internal fun OpenPanelKey(onClick: () -> Unit) = Key(rs(R.string.open_panel), "open_panel", icon = R.drawable.ic_center_focus_strong, onClick = onClick)

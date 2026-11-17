@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- design appIcon iconBg: 宣纸 rice-paper white -->
+    <color name="ic_launcher_background">#FFF3EAD3</color>
+</resources>
