@@ -208,7 +208,7 @@ private fun StrokePlate(state: BtUiState?) {
         CompositionLocalProvider(LocalOnDark provides true) {
             val practising = state.screen == Screen.PRACTICE
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
-                Text(if (practising) strokeLabel(state) else state.item?.let { rs(R.string.plate_item, it.ch) } ?: "", style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 2, modifier = Modifier.weight(1f).probe("plate_label"), onTextLayout = fits("plate/label"))
+                Text(if (practising) strokeLabel(state) else if (state.screen == Screen.DONE) state.item?.let { rs(R.string.done_title, it.ch) } ?: "" else state.item?.let { rs(R.string.plate_item, it.ch) } ?: "", style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 2, modifier = Modifier.weight(1f).probe("plate_label"), onTextLayout = fits("plate/label"))
                 Key(rs(if (WindowCtl.open) R.string.recall_panel else R.string.open_panel), "plate_recall", height = 64.dp) { if (WindowCtl.open) WindowCtl.recall("plate") else WindowCtl.reopen("plate") }
             }
             if (practising) {
@@ -216,7 +216,7 @@ private fun StrokePlate(state: BtUiState?) {
                     Key(rs(R.string.replay_short), "plate_replay", modifier = Modifier.weight(1f)) { onEvent(Ev.Replay) }
                     Key(rs(if (state.playing) R.string.pause else R.string.resume), "plate_pause", modifier = Modifier.weight(1f)) { onEvent(Ev.PlayPause) }
                     val dwell = state.prefs.advance == Advance.DWELL
-                    Key(rs(R.string.next_short), "plate_next", KeyKind.PRIMARY, modifier = Modifier.weight(1f).let { if (dwell) it.dwell("plate_next") { onEvent(Ev.Next) } else it }) { onEvent(Ev.Next) }
+                    Key(rs(if (state.stroke + 1 >= state.strokeCount) R.string.written_short else R.string.next_short), "plate_next", KeyKind.PRIMARY, modifier = Modifier.weight(1f).let { if (dwell) it.dwell("plate_next") { onEvent(Ev.Next) } else it }) { onEvent(Ev.Next) }
                 }
             }
         }

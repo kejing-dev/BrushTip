@@ -1,6 +1,6 @@
 # Brush Tip (笔锋课) · agent notes
 
-PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.0.
+PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.1.
 A life-size ghost brush writes regular-script strokes on the user's real paper; the user follows with a real brush.
 Design package: `spatial-app-factory/apps/brush-tip/design-package.json` (+ `prd.html`, `sample.html`). The container
 (Full Space · Stage · Mixed) is an architecture decision; do not change it.
@@ -71,7 +71,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `anychar <字>` / `today` | S11 → S09 | frame ready |
 | `import` / `scale d` / `grid on\|off` / `importuse` | S12 with a sample page → S20 | frame ready |
 | `tracking lost\|ok` | S17 tracking lost / recovered | real paper frame |
-| `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|none` | TabBar / settings sub-pages (h = 怎么操作) | — |
+| `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|l\|none` | TabBar / settings sub-pages (h = 怎么操作, l = 许可原文) | — |
 | `clear` / `exit` / `yes` / `no` | S14 / S14b and their keys | settings |
 | `hand left\|right` · `lang zh\|en\|system` · `cell mm` · `opacity n` · `advance pinch\|dwell` · `volume mute\|low\|mid\|high` | settings | — |
 | `recall` | [叫回面前] (close → level gate → reopen) | — |
@@ -79,11 +79,12 @@ Every command goes through the same events as the window / plate keys. Each line
 | `pitch deg\|off` | the level gate reads this pitch | — |
 | `probe [window\|strokePlate\|hintPlate]` | control bounds in panel px (for `adb shell input tap X Y`) | — |
 | `fit [reset]` | overflow summary (`OVERFLOW` lines) | — |
+| `blank` | QA whitespace measure of the current page: `BLANK <page> lang= outer=% band=%` (outer ≤ 25 %, inner band ≤ 20 %); `tools/blank.sh SERIAL OUT.md` measures every page in zh and en | — |
 | `dump` | state, window, brush (phase, s, pressure, tilt, sink), phase durations, ink, plates, planes | — |
 
 ## Screenshot list (design `states[].qaCapture`)
 
-`tools/evidence.sh <serial>` runs the list below on a fresh install into `spatial-app-factory/apps/brush-tip/build/v010`.
+`tools/evidence.sh <serial>` runs the list below on a fresh install into `spatial-app-factory/apps/brush-tip/build/$VERDIR` (default `v011`).
 If a stale system "isn't responding" dialog is on screen (it survives the process), reboot the emulator first.
 
 Path to every state from a fresh install (`pm clear`, launch, wait for S01):

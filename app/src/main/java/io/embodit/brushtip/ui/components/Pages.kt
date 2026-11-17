@@ -179,7 +179,7 @@ private fun Small(text: String, name: String, lines: Int = 3, align: TextAlign =
 @Composable
 private fun LoadingPage() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        CircularProgressIndicator(modifier = Modifier.size(56.dp))
+        CircularProgressIndicator(modifier = Modifier.size(56.dp).probe("loading_ring"))
         Big(rs(R.string.loading), "loading")
     }
 }
@@ -192,15 +192,29 @@ private fun WelcomePage(onEvent: (Ev) -> Unit) {
     }) {
         Big(rs(R.string.app_title), "app_title")
         Line(rs(R.string.welcome_1), "welcome_1", BtType.body, 3, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        WelcomeSteps()
         Line(rs(R.string.welcome_2), "welcome_2", BtType.bodySmall, 3, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Small(rs(R.string.welcome_3), "welcome_3")
+    }
+}
+
+/** S01: the three steps as cards (round 2, q1-1: the welcome page was too short for the 25 % blank rule). */
+@Composable
+private fun WelcomeSteps() {
+    Row(Modifier.fillMaxWidth().probe("welcome_steps"), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        listOf(R.drawable.ic_crop_free to R.string.step_paper, R.drawable.ic_visibility to R.string.step_watch, R.drawable.ic_brush to R.string.step_write).forEachIndexed { i, (ic, t) ->
+            Column(Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(16.dp)).background(BtColors.CardFill).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+                Icon(painter = painterResource(ic), contentDescription = null, modifier = Modifier.size(28.dp), tint = BtColors.CardInk)
+                Text("${i + 1} · " + rs(t), style = BtType.label, color = BtColors.CardInk, maxLines = 2, textAlign = TextAlign.Center, onTextLayout = fits("text/step_$i"))
+            }
+        }
     }
 }
 
 @Composable
 private fun FindDeskPage(onEvent: (Ev) -> Unit) {
     Page(null, bottom = { Key(rs(R.string.use_virtual_now), "use_virtual_now", icon = R.drawable.ic_desk, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.UseVirtual) } }) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(modifier = Modifier.size(64.dp)) }
+        Box(Modifier.fillMaxWidth().probe("finding"), contentAlignment = Alignment.Center) { CircularProgressIndicator(modifier = Modifier.size(64.dp)) }
         Big(rs(R.string.find_desk), "find_desk")
         Small(rs(R.string.find_desk_sub), "find_desk_sub")
     }
@@ -399,7 +413,7 @@ private fun PracticePage(state: BtUiState, onEvent: (Ev) -> Unit) {
         Key(rs(R.string.replay), "replay", icon = R.drawable.ic_replay, modifier = Modifier.weight(1f)) { onEvent(Ev.Replay) }
         Key(rs(if (state.playing) R.string.pause else R.string.resume), "play_pause", icon = if (state.playing) R.drawable.ic_pause else R.drawable.ic_play_arrow, modifier = Modifier.weight(1f)) { onEvent(Ev.PlayPause) }
         Key(rs(R.string.more), "more", icon = R.drawable.ic_more, modifier = Modifier.weight(1f)) { onEvent(Ev.More(true)) }
-        ForwardKey(state, rs(if (last) R.string.written else R.string.next_stroke), "next", icon = R.drawable.ic_skip_next, modifier = Modifier.weight(1f)) { onEvent(Ev.Next) }
+        ForwardKey(state, rs(if (last) R.string.written_short else R.string.next_stroke), "next", icon = if (last) R.drawable.ic_check else R.drawable.ic_skip_next, modifier = Modifier.weight(1f)) { onEvent(Ev.Next) }
     }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill), contentAlignment = Alignment.Center) {
@@ -413,7 +427,18 @@ private fun PracticePage(state: BtUiState, onEvent: (Ev) -> Unit) {
         }
         Line(mnemonic(state), "mnemonic", BtType.body, 3, modifier = Modifier.fillMaxWidth())
         StrokeList(state, onEvent)
+        Small(practiceInfo(state), "practice_info", 2, TextAlign.Start)
     }
+}
+
+/** "颜体 · 速度 正常 · 描红 开 · 练习格 2 / 5": what is in force (round 2, q1-2: a one-stroke page was too short). */
+@Composable
+private fun practiceInfo(state: BtUiState): String {
+    val speed = rs(when (state.prefs.speed) { Speed.SLOW -> R.string.speed_slow; Speed.FAST -> R.string.speed_fast; else -> R.string.speed_normal })
+    val outline = rs(if (state.prefs.traceOutline) R.string.outline_on else R.string.outline_off)
+    val cells = state.grid?.practice?.size ?: 0
+    val cell = if (cells > 0) " · " + rs(R.string.practice_cell, state.progress.practiceCell + 1, cells) else ""
+    return "${schoolName(state.school)} · ${rs(R.string.speed)} $speed · $outline$cell"
 }
 
 /** The stroke list: one small picture per stroke, the current one lit; tap one to jump there (one control, design M2). */
@@ -423,15 +448,17 @@ private fun StrokeList(state: BtUiState, onEvent: (Ev) -> Unit) {
     val g = Content.styled(item, state.school) ?: return
     val n = g.strokes.size
     val perRow = if (n <= 7) n else (n + 1) / 2
+    // short lists get bigger tiles (round 2, q1-2); 13 strokes still fit two rows of 56 dp
+    val tile = if (n <= 5) 72.dp else 56.dp
     Column(Modifier.fillMaxWidth().probe("stroke_list"), verticalArrangement = Arrangement.spacedBy(GAP)) {
         (0 until n).chunked(perRow.coerceAtLeast(1)).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
                 row.forEach { i ->
                     val cur = i == state.stroke
                     Box(
-                        Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(if (cur) BtColors.Accent else BtColors.CardFill).clickable { onEvent(Ev.GoStroke(i)) }.probe("stroke_$i"),
+                        Modifier.size(tile).clip(RoundedCornerShape(12.dp)).background(if (cur) BtColors.Accent else BtColors.CardFill).clickable { onEvent(Ev.GoStroke(i)) }.probe("stroke_$i"),
                         contentAlignment = Alignment.Center,
-                    ) { GlyphCanvas(g, 46.dp, if (cur) BtColors.OnAccent else BtColors.CardInk, only = i) }
+                    ) { GlyphCanvas(g, tile - 10.dp, if (cur) BtColors.OnAccent else BtColors.CardInk, only = i) }
                 }
             }
         }
@@ -443,7 +470,7 @@ private fun MorePage(state: BtUiState, onEvent: (Ev) -> Unit) {
     val p = state.prefs
     Page(rs(R.string.more_title), leading = { BackKey("more_back") { onEvent(Ev.More(false)) } }, bottom = {
         Key(rs(R.string.prev_stroke), "prev", icon = R.drawable.ic_skip_previous, enabled = state.stroke > 0, modifier = Modifier.weight(1f)) { onEvent(Ev.Prev) }
-        ForwardKey(state, rs(R.string.written), "written", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.Written) }
+        ForwardKey(state, rs(R.string.written_short), "written", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.Written) }
     }) {
         LabelRow(rs(R.string.speed), "speed") {
             Segments(listOf(Speed.SLOW to rs(R.string.speed_slow), Speed.NORMAL to rs(R.string.speed_normal), Speed.FAST to rs(R.string.speed_fast)), p.speed, "speed", 72) { onEvent(Ev.SetSpeed(it)) }
@@ -477,9 +504,11 @@ private fun DonePage(state: BtUiState, onEvent: (Ev) -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Line(rs(R.string.done_title, itemLabel(item, state)), "done_title", BtType.titleLarge, 2)
-                Line(rs(if (full) R.string.paper_full else R.string.compare_hint), "done_sub", BtType.body, 2)
+                if (!full) Line(rs(R.string.compare_hint), "done_sub", BtType.body, 2)
             }
         }
+        // round 2, q1-7: the full-sheet message as a bar (S10b was short in Chinese)
+        if (full) InlineBar(rs(R.string.paper_full), "paper_full", warn = true)
         SwitchRow(rs(if (state.compare) R.string.compare_on else R.string.compare_off), state.compare, "compare") { onEvent(Ev.SetCompare(it)) }
         Small(rs(R.string.done_note, schoolName(state.school)), "done_note", 3, TextAlign.Start)
     }
@@ -512,9 +541,23 @@ private fun AnyCharPage(state: BtUiState, onEvent: (Ev) -> Unit) {
                     }
                 }
             }
-        } else Small(rs(R.string.any_lib, Content.lib.size), "any_lib", 2)
+        } else {
+            // round 2, q1-3: a first visit had nothing under the keys; offer characters to start with
+            Line(rs(R.string.try_these), "try_label", BtType.bodySmall, 1)
+            Row(Modifier.fillMaxWidth().probe("try_chars"), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                TRY_CHARS.forEach { ch ->
+                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.Recent(ch)) }.probe("try_$ch"), contentAlignment = Alignment.Center) {
+                        GlyphCanvas(Item.char(ch), state.school, 48.dp, BtColors.CardInk)
+                    }
+                }
+            }
+        }
+        Small(rs(R.string.any_lib, Content.lib.size), "any_lib", 1)
     }
 }
+
+/** Starters for 写任意字 (everyday words: 你好 书法 学字 爱). */
+private val TRY_CHARS = listOf("你", "好", "书", "法", "学", "字", "爱")
 
 @Composable
 private fun ImportPage(state: BtUiState, onEvent: (Ev) -> Unit) {
@@ -670,6 +713,57 @@ private fun ConfirmPage(state: BtUiState, onEvent: (Ev) -> Unit) {
     }) {
         Big(rs(if (exit) R.string.quit_q else R.string.clear_q), "confirm_q")
         Small(rs(if (exit) R.string.quit_sub else R.string.clear_sub), "confirm_sub")
+        // round 2, q1-4: what is at stake, so the question does not float in an empty window
+        ProgressCard(state)
+    }
+}
+
+/** Progress at a glance: the last item, how many practised / watched, the school. */
+@Composable
+private fun ProgressCard(state: BtUiState) {
+    val p = state.progress
+    val practised = p.items.count { it.value.practiced }
+    val watched = p.items.count { it.value.watched }
+    val last = p.lastItem?.let { Item.parse(it) }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BtColors.CardFill).padding(14.dp).probe("progress_card"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        Box(Modifier.size(84.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.PlateInk), contentAlignment = Alignment.Center) {
+            if (last != null && Content.glyph(last) != null) GlyphCanvas(last, state.school, 76.dp, BtColors.CardInk)
+            else Icon(painter = painterResource(R.drawable.ic_brush), contentDescription = null, modifier = Modifier.size(36.dp), tint = BtColors.CardInk)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(rs(R.string.progress_counts, practised, watched), style = BtType.body, color = BtColors.CardInk, maxLines = 2, onTextLayout = fits("text/progress_counts"))
+            if (last != null) Text(rs(R.string.back_to, itemLabel(last, state), p.lastStroke + 1), style = BtType.bodySmall, color = BtColors.CardInkDim, maxLines = 2, onTextLayout = fits("text/progress_last"))
+            Text(schoolName(state.school), style = BtType.bodySmall, color = BtColors.CardInkDim, maxLines = 1, onTextLayout = fits("text/progress_school"))
+        }
+    }
+}
+
+/** The sheet as aligned, from above: frame, cells, the demo cell (朱砂) and the practice cell (琥珀). */
+@Composable
+private fun PaperDiagram(state: BtUiState, frame: io.embodit.brushtip.domain.PaperFrame?) {
+    val f = frame ?: return
+    val g = io.embodit.brushtip.domain.CellGrid.layout(f.widthMm, f.heightMm, state.prefs.cellMm, state.prefs.hand)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BtColors.CardFill).padding(12.dp).probe("paper_diagram"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        val h = 128.dp
+        val w = h * (f.widthMm / f.heightMm).coerceIn(0.5f, 1.6f)
+        androidx.compose.foundation.Canvas(Modifier.size(w, h)) {
+            val k = size.height / f.heightMm
+            drawRect(BtColors.Paper)
+            fun cellRect(c: io.embodit.brushtip.domain.Cell): androidx.compose.ui.geometry.Rect {
+                val x = (c.center.x + f.widthMm / 2 - g.cellMm / 2) * k
+                val y = (f.heightMm / 2 - c.center.y - g.cellMm / 2) * k
+                return androidx.compose.ui.geometry.Rect(x, y, x + g.cellMm * k, y + g.cellMm * k)
+            }
+            g.all.forEach { c -> val r = cellRect(c); drawRect(BtColors.GridLine, r.topLeft, r.size, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f)) }
+            val d = cellRect(g.demo)
+            drawRect(BtColors.Accent, d.topLeft, d.size, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
+            g.practice.getOrNull(state.progress.practiceCell)?.let { c -> val r = cellRect(c); drawRect(BtColors.Warning, r.topLeft, r.size, style = androidx.compose.ui.graphics.drawscope.Stroke(4f)) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(rs(R.string.paper_info, f.widthMm.toInt(), f.heightMm.toInt(), g.cols, g.rows), style = BtType.body, color = BtColors.CardInk, maxLines = 2, onTextLayout = fits("text/paper_info"))
+            Text(rs(R.string.paper_legend_demo), style = BtType.bodySmall, color = BtColors.CardInkDim, maxLines = 2, onTextLayout = fits("text/paper_demo"))
+            Text(rs(R.string.practice_cell, state.progress.practiceCell + 1, g.practice.size), style = BtType.bodySmall, color = BtColors.CardInkDim, maxLines = 1, onTextLayout = fits("text/paper_practice"))
+        }
     }
 }
 
@@ -685,6 +779,8 @@ private fun PaperTherePage(state: BtUiState, onEvent: (Ev) -> Unit) {
         val last = state.progress.lastItem?.let { Item.parse(it) }
         if (last != null) Small(rs(R.string.back_to, itemLabel(last, state), state.progress.lastStroke + 1), "back_to")
         if (state.anchorBehind) InlineBar(rs(R.string.paper_behind), "paper_behind", warn = true)
+        // round 2, q1-5: show which sheet is meant, so "still there?" can be answered at a glance
+        PaperDiagram(state, state.savedFrame ?: state.frame)
     }
 }
 
@@ -717,9 +813,11 @@ private fun LostPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         }
     }
     val late = now - state.lostSinceMs > 5000
-    Page(null, bottom = if (late) ({ Key(rs(R.string.realign), "lost_realign", icon = R.drawable.ic_crop_free, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Realign) } }) else null) {
+    // round 2, q1-8: the key is there from the start (greyed for the first 5 s, design S17), with the sheet's diagram
+    Page(null, bottom = { Key(rs(R.string.realign), "lost_realign", icon = R.drawable.ic_crop_free, enabled = late, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Realign) } }) {
         Big(rs(R.string.lost_title), "lost_title")
         Small(rs(R.string.lost_sub), "lost_sub")
+        PaperDiagram(state, state.frame ?: state.savedFrame)
     }
 }
 
@@ -731,6 +829,15 @@ private fun PermissionPage(state: BtUiState, onEvent: (Ev) -> Unit) {
     }) {
         Big(rs(R.string.perm_title), "perm_title")
         Small(rs(R.string.perm_sub), "perm_sub")
+        // round 2, q1-6: what the permission is (and is not) used for, one line each
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BtColors.CardFill).padding(14.dp).probe("perm_uses"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(R.drawable.ic_desk to R.string.perm_use_desk, R.drawable.ic_crop_free to R.string.perm_use_paper, R.drawable.ic_visibility to R.string.perm_use_nocam).forEachIndexed { i, (ic, t) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(painter = painterResource(ic), contentDescription = null, modifier = Modifier.size(24.dp), tint = BtColors.CardInk)
+                    Text(rs(t), style = BtType.bodySmall, color = BtColors.CardInk, maxLines = 2, onTextLayout = fits("text/perm_use_$i"))
+                }
+            }
+        }
     }
 }
 

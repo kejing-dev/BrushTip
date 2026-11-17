@@ -142,6 +142,7 @@ object DebugCommands {
                 if (arg == "reset") TextFit.reset()
                 TextFit.summary()
             }
+            "blank" -> blank()
             "dump" -> dump()
             else -> "unknown command $cmd"
         }
@@ -237,6 +238,30 @@ object DebugCommands {
         if (screen == Screen.CONFIRM) BtController.debugSet { it.copy(confirm = it.confirm ?: Confirm.CLEAR) }
         BtController.debugGoto(screen)
         return BtController.state.value.line()
+    }
+
+    /**
+     * `blank`: the QA whitespace measure of the current window page (profile D44 / design M1): (top of the first control +
+     * window bottom - bottom of the last control) / window height, and the largest empty band between controls. Every
+     * control registers its bounds through `probe`; the page frame itself ("page") is left out.
+     */
+    private fun blank(): String {
+        val size = Probe.sizeOf("window") ?: return "no window"
+        val h = size.second.toFloat()
+        val spans = Probe.controlsOf("window").filterKeys { it != "page" }.values.map { (it.cy - it.h / 2) to (it.cy + it.h / 2) }.filter { it.second > 0 && it.first < h }.sortedBy { it.first }
+        if (spans.isEmpty()) return "no controls"
+        val top = spans.first().first.coerceAtLeast(0f)
+        var reach = spans.first().second
+        var band = 0f
+        for ((a, b) in spans.drop(1)) {
+            if (a > reach) band = maxOf(band, a - reach)
+            reach = maxOf(reach, b)
+        }
+        val bottom = reach.coerceAtMost(h)
+        val st = BtController.state.value
+        val line = String.format(Locale.US, "BLANK %s%s lang=%s outer=%.1f%% band=%.1f%% top=%.0f bottom=%.0f h=%.0f", st.screen.id, (st.settingsSub?.toString() ?: (if (st.more) "m" else if (st.schoolPicker) "c" else if (st.paperFull) "b" else "")) + (if (st.screen == Screen.PRACTICE) "(" + st.item?.id?.replace(" ", "") + ")" else if (st.screen == Screen.COPYBOOK) "(set" + st.setIndex + ")" else if (st.screen == Screen.ANY_CHAR) "(recent" + st.progress.recent.size + ")" else ""), st.prefs.lang, (top + h - bottom) / h * 100, band / h * 100, top, bottom, h)
+        BtLog.i(line)
+        return line
     }
 
     private fun dump(): String {

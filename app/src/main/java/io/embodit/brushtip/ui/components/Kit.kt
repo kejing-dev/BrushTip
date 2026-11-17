@@ -184,10 +184,37 @@ internal fun TitleRow(title: String, name: String = "title", leading: (@Composab
 internal fun Page(title: String?, leading: (@Composable RowScope.() -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, bottom: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().probe("page")) {
         if (title != null) TitleRow(title, leading = leading, trailing = trailing)
-        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(GAP, Alignment.CenterVertically)) { content() }
+        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = EvenSpaced) { content() }
         if (bottom != null) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) { bottom() }
+        }
+    }
+}
+
+/**
+ * Vertical arrangement of a page's content (round 2, QA #1: short pages). The space left over is shared evenly above,
+ * between and below the items (at least [GAP] between items), so a short page has no single large empty band and no
+ * large margin; a full page is the plain [GAP] stack.
+ */
+internal object EvenSpaced : Arrangement.Vertical {
+    override val spacing = GAP
+
+    override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        if (sizes.isEmpty()) return
+        val min = GAP.roundToPx()
+        val used = sizes.sum()
+        val free = totalSize - used
+        val even = free / (sizes.size + 1)
+        val (lead, gap) = if (even >= min) even to even else {
+            val g = min
+            val rest = (totalSize - used - g * (sizes.size - 1)).coerceAtLeast(0)
+            rest / 2 to g
+        }
+        var y = lead
+        sizes.forEachIndexed { i, h ->
+            outPositions[i] = y
+            y += h + gap
         }
     }
 }

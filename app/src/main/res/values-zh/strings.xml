@@ -211,6 +211,20 @@
     <string name="grant">授权</string>
     <string name="go_settings">去系统设置</string>
 
+    <!-- round 2 (QA #1 short pages) -->
+    <string name="written_short">写完了</string>
+    <string name="step_paper">铺好纸</string>
+    <string name="step_watch">看幽灵笔写</string>
+    <string name="step_write">拿真笔跟着写</string>
+    <string name="practice_cell">练习格 %1$d / %2$d</string>
+    <string name="try_these">试试这几个字</string>
+    <string name="progress_counts">练过 %1$d 个 · 看过 %2$d 个</string>
+    <string name="paper_info">%1$d × %2$d mm · %3$d × %4$d 格</string>
+    <string name="paper_legend_demo">红框：幽灵笔在这格写</string>
+    <string name="perm_use_desk">找到桌面，把格子投到你的纸上</string>
+    <string name="perm_use_paper">记住纸放在哪，对一次就够</string>
+    <string name="perm_use_nocam">不拍照、不录像，什么都不传出头显</string>
+
     <!-- plates -->
     <string name="plate_item">%1$s · 准备好了就点「练」</string>
     <string name="look_level">抬头平视前方，面板马上出来</string>

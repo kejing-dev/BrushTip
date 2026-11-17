@@ -211,6 +211,20 @@
     <string name="grant">Allow</string>
     <string name="go_settings">System settings</string>
 
+    <!-- round 2 (QA #1 short pages) -->
+    <string name="written_short">Done</string>
+    <string name="step_paper">Lay your paper</string>
+    <string name="step_watch">Watch the brush</string>
+    <string name="step_write">Write along</string>
+    <string name="practice_cell">Practice cell %1$d / %2$d</string>
+    <string name="try_these">Try one of these</string>
+    <string name="progress_counts">%1$d practised · %2$d watched</string>
+    <string name="paper_info">%1$d × %2$d mm · %3$d × %4$d cells</string>
+    <string name="paper_legend_demo">Red: the brush writes here</string>
+    <string name="perm_use_desk">Finds the desk to put the grid on your paper</string>
+    <string name="perm_use_paper">Remembers where the paper is, so you align once</string>
+    <string name="perm_use_nocam">No photos, no video, nothing leaves the headset</string>
+
     <!-- plates -->
     <string name="plate_item">%1$s · open Practice when ready</string>
     <string name="look_level">Look straight ahead, the panel is coming</string>
