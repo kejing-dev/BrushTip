@@ -4,7 +4,7 @@
 # Writes a markdown table to OUT.md. Run from the project root after the build.
 set -u
 S="$1"; OUT="$2"
-ADB="${ADB:-/c/Users/Admin/Android/Sdk/platform-tools/adb.exe}"
+ADB="${ADB:-$(command -v adb 2>/dev/null || ls "$HOME/Library/Android/sdk/platform-tools/adb" "$HOME/Android/Sdk/platform-tools/adb" "$HOME/Android/Sdk/platform-tools/adb.exe" 2>/dev/null | head -1)}"
 c() { tools/cmd.sh "$S" "$1"; }
 m() { sleep "${1:-5}"; c blank; }
 "$ADB" -s "$S" install -r app/build/outputs/apk/debug/app-debug.apk | tail -1

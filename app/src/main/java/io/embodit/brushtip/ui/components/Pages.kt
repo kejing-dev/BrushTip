@@ -109,6 +109,14 @@ internal fun WindowContent(state: BtUiState, onEvent: (Ev) -> Unit) {
 @Composable
 private fun BackKey(name: String = "back", onClick: () -> Unit) = IconKey(R.drawable.ic_arrow_back, rs(R.string.back), name, onClick = onClick)
 
+/**
+ * [退出应用] in the title row of every settings sub-page (D26 / gate exit-first-page): settings opens on its home page
+ * with [叫回面前] [退出应用] fixed at the bottom, and each drill-down page keeps the quit key in view too.
+ */
+@Composable
+// gate:allow exit-first-page settings opens on its home page with [退出应用] fixed at the bottom, and every sub-page (paper, brush, sound, about, how-to, licence) carries this quit key in its title row
+private fun QuitKey(name: String, onEvent: (Ev) -> Unit) = Key(rs(R.string.quit), name, KeyKind.DANGER, R.drawable.ic_logout) { onEvent(Ev.ExitAsk) }
+
 /** The mute key that stays on the main pages (profile B31 exception "常显静音", D15). */
 @Composable
 private fun MuteKey(state: BtUiState, onEvent: (Ev) -> Unit) =
@@ -611,7 +619,7 @@ private fun SettingsHome(state: BtUiState, onEvent: (Ev) -> Unit) {
 private fun PaperSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
     val virtual = state.frame?.virtual != false
     val g = state.grid
-    Page(rs(R.string.set_paper), leading = { BackKey("paper_back_key") { onEvent(Ev.SettingsSub(null)) } }) {
+    Page(rs(R.string.set_paper), leading = { BackKey("paper_back_key") { onEvent(Ev.SettingsSub(null)) } }, trailing = { QuitKey("quit_a", onEvent) }) {
         LabelRow(rs(R.string.cell_size, state.prefs.cellMm.toInt()) + (g?.let { " · ${it.cols} × ${it.rows}" } ?: ""), "cell") {
             IconKey(R.drawable.ic_remove, rs(R.string.smaller), "cell_down") { onEvent(Ev.CellSize(-5f)) }
             IconKey(R.drawable.ic_add, rs(R.string.bigger), "cell_up") { onEvent(Ev.CellSize(5f)) }
@@ -632,7 +640,7 @@ private fun PaperSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
 @Composable
 private fun BrushSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
     val p = state.prefs
-    Page(rs(R.string.set_brush), leading = { BackKey("brush_back") { onEvent(Ev.SettingsSub(null)) } }, bottom = {
+    Page(rs(R.string.set_brush), leading = { BackKey("brush_back") { onEvent(Ev.SettingsSub(null)) } }, trailing = { QuitKey("quit_b", onEvent) }, bottom = {
         Key(rs(R.string.recall), "recall_b", icon = R.drawable.ic_center_focus_strong, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.Recall) }
     }) {
         LabelRow(rs(R.string.hand), "hand") { Segments(listOf(Hand.LEFT to rs(R.string.hand_left), Hand.RIGHT to rs(R.string.hand_right)), p.hand, "hand", 88) { onEvent(Ev.SetHand(it)) } }
@@ -653,7 +661,7 @@ private fun OpacityRow(value: Int, onSet: (Int) -> Unit) {
 @Composable
 private fun SoundSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
     val p = state.prefs
-    Page(rs(R.string.set_sound), leading = { BackKey("sound_back") { onEvent(Ev.SettingsSub(null)) } }) {
+    Page(rs(R.string.set_sound), leading = { BackKey("sound_back") { onEvent(Ev.SettingsSub(null)) } }, trailing = { QuitKey("quit_c", onEvent) }) {
         LabelRow(rs(R.string.volume), "volume") {
             Segments(listOf<Pair<Volume?, String>>(null to rs(R.string.vol_mute), Volume.LOW to rs(R.string.vol_low), Volume.MID to rs(R.string.vol_mid), Volume.HIGH to rs(R.string.vol_high)), if (p.muted) null else p.volume, "volume", 64) { onEvent(Ev.SetVolume(it)) }
         }
@@ -669,12 +677,16 @@ private fun SoundSettings(state: BtUiState, onEvent: (Ev) -> Unit) {
 
 @Composable
 private fun AboutPage(state: BtUiState, onEvent: (Ev) -> Unit) {
-    Page(rs(R.string.about), leading = { BackKey("about_back") { onEvent(Ev.SettingsSub('c')) } }) {
-        Line(rs(R.string.about_version, BuildConfig.VERSION_NAME), "about_version", BtType.bodySmall, 1)
-        Line(rs(R.string.about_data), "about_data", BtType.bodySmall, 4)
-        Line(rs(R.string.about_schools), "about_schools", BtType.bodySmall, 3)
+    Page(rs(R.string.about), leading = { BackKey("about_back") { onEvent(Ev.SettingsSub('c')) } }, trailing = { QuitKey("quit_d", onEvent) }) {
+        // q2-2 (QA #2): the English data / schools paragraphs need 5 and 4 lines; the version shares a row with the
+        // licence key so the page still fits without scrolling (D16)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Line(rs(R.string.about_version, BuildConfig.VERSION_NAME), "about_version", BtType.bodySmall, 1, modifier = Modifier.weight(1f))
+            Key(rs(R.string.license_text), "license", icon = R.drawable.ic_info) { onEvent(Ev.SettingsSub('l')) }
+        }
+        Line(rs(R.string.about_data), "about_data", BtType.bodySmall, 6)
+        Line(rs(R.string.about_schools), "about_schools", BtType.bodySmall, 5)
         Line(rs(R.string.about_credits), "about_credits", BtType.bodySmall, 3)
-        Key(rs(R.string.license_text), "license", icon = R.drawable.ic_info, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.SettingsSub('l')) }
     }
 }
 
@@ -684,7 +696,7 @@ private fun LicensePage(onEvent: (Ev) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val text = remember { runCatching { context.assets.open("licenses/ARPHICPL.TXT").bufferedReader().use { it.readText() } }.getOrDefault("") }
     Column(Modifier.fillMaxSize()) {
-        TitleRow(rs(R.string.license_title), leading = { BackKey("license_back") { onEvent(Ev.SettingsSub('d')) } })
+        TitleRow(rs(R.string.license_title), leading = { BackKey("license_back") { onEvent(Ev.SettingsSub('d')) } }, trailing = { QuitKey("quit_l", onEvent) })
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).probe("license_text")) {
             Text(text, style = BtType.bodySmall, color = PicoTheme.colorScheme.labelPrimary)
         }
@@ -694,7 +706,7 @@ private fun LicensePage(onEvent: (Ev) -> Unit) {
 /** 怎么操作 (profile B19): one line per main action, the hand gesture and the controller way. */
 @Composable
 private fun HowToPage(onEvent: (Ev) -> Unit) {
-    Page(rs(R.string.how_to_title), leading = { BackKey("howto_back") { onEvent(Ev.SettingsSub(null)) } }) {
+    Page(rs(R.string.how_to_title), leading = { BackKey("howto_back") { onEvent(Ev.SettingsSub(null)) } }, trailing = { QuitKey("quit_h", onEvent) }) {
         listOf(R.string.how_to_press to R.drawable.ic_check, R.string.how_to_drop to R.drawable.ic_crop_free, R.string.how_to_corner to R.drawable.ic_open_with, R.string.how_to_write to R.drawable.ic_brush, R.string.how_to_panel to R.drawable.ic_center_focus_strong).forEachIndexed { i, (t, ic) ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(painter = painterResource(ic), contentDescription = null, modifier = Modifier.size(24.dp), tint = PicoTheme.colorScheme.labelPrimary)
@@ -828,7 +840,7 @@ private fun PermissionPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         Key(rs(if (state.permissionDenied > 1) R.string.go_settings else R.string.grant), "grant", KeyKind.PRIMARY, modifier = Modifier.weight(1f)) { onEvent(Ev.Grant) }
     }) {
         Big(rs(R.string.perm_title), "perm_title")
-        Small(rs(R.string.perm_sub), "perm_sub")
+        Small(rs(R.string.perm_spatial_missing), "perm_sub")
         // round 2, q1-6: what the permission is (and is not) used for, one line each
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BtColors.CardFill).padding(14.dp).probe("perm_uses"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(R.drawable.ic_desk to R.string.perm_use_desk, R.drawable.ic_crop_free to R.string.perm_use_paper, R.drawable.ic_visibility to R.string.perm_use_nocam).forEachIndexed { i, (ic, t) ->

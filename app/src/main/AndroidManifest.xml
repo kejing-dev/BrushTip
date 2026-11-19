@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No permissions: plane detection and world anchors need none on SDK 6.1 (factory reference apps); no camera, mic, location or network. The copybook image import uses the system picker (no storage permission). -->
+    <!-- Spatial Data (D58): plane detection to find the desk; asked for before the desk search (S18 explains it). No camera,
+         mic, location or network. The copybook image import uses the system picker (no storage permission). -->
+    <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" />
 
     <application
         android:name=".platform.SpatialApplication"

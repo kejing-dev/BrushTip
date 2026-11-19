@@ -60,6 +60,7 @@ object DebugCommands {
             "tab" -> ev(Ev.GoTab(Tab.values().firstOrNull { it.id == arg } ?: Tab.PRACTICE))
             "desk" -> desk(parts.getOrNull(0)?.toFloatOrNull())
             "nodesk" -> ev(Ev.UseVirtual)
+            "havereal" -> ev(Ev.HaveRealPaper)
             "start" -> ev(Ev.Start)
             "drop" -> drop()
             "preset" -> ev(Ev.Preset(when (arg) { "28" -> SheetPreset.XUAN28; "34" -> SheetPreset.XUAN34; "custom" -> SheetPreset.CUSTOM; else -> SheetPreset.A4 }))

@@ -1,6 +1,6 @@
 # Brush Tip (笔锋课) · agent notes
 
-PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.1.
+PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.2.
 A life-size ghost brush writes regular-script strokes on the user's real paper; the user follows with a real brush.
 Design package: `spatial-app-factory/apps/brush-tip/design-package.json` (+ `prd.html`, `sample.html`). The container
 (Full Space · Stage · Mixed) is an architecture decision; do not change it.
@@ -8,15 +8,22 @@ Design package: `spatial-app-factory/apps/brush-tip/design-package.json` (+ `prd
 Skeleton: the factory's Stage-Mixed + one-system-window + level-gate + plates reference app; the paper alignment is the
 factory's paper-tracing reference (design `referenceRepo`). De-shelled: new git history, no reference-app names left.
 
-## Build / run (kj-alienware)
+## Build / run
+
+macOS (kj-mbp-m5, from v0.1.2): `local.properties` with `sdk.dir=$HOME/Library/Android/sdk` (not in git).
 
 ```bash
-export JAVA_HOME="/c/Users/Admin/.pico/primer-cli/jdk/jdk-21.0.12.1+1"; export PATH="$JAVA_HOME/bin:$PATH"
-export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT"
+export JAVA_HOME=~/.pico/primer-cli/jdk/jdk-21.0.13+9/Contents/Home
 ./gradlew --no-daemon testDebugUnitTest assembleDebug
-adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5554 shell monkey -p io.embodit.brushtip -c android.intent.category.LAUNCHER 1
+adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s <serial> shell monkey -p io.embodit.brushtip -c android.intent.category.LAUNCHER 1
 ```
+
+Windows (kj-alienware, Git Bash): same, with `JAVA_HOME="/c/Users/Admin/.pico/primer-cli/jdk/jdk-21.0.12.1+1"` and
+`JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT"`. The tools/*.sh scripts find adb on PATH or in the
+platform's SDK folder (override with `ADB=`); `tools/evidence.sh` writes into `$FACTORY/apps/brush-tip/build`.
+
+The serial is whatever production emulator the factory lends you (`bin/emu_borrow.py borrow brush-tip`).
 
 Launch with monkey **before** sending debug broadcasts: a broadcast to a stopped app starts the process without the
 Stage (no scene, no head pose).
@@ -51,6 +58,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `start` | S01 [我有纸和笔，开始] → S02 (plane detection on, 5 s to virtual desk) | S01 |
 | `desk [belowEyesM]` | injects a TABLE plane 0.5 m ahead, 0.42 m below the eyes → S03 if in S02 | head ready |
 | `nodesk` | [直接用虚拟桌] → S16 | any |
+| `havereal` | 设置·纸 [我有真纸] (same event as the key) → S02 / S03, or S18 without Spatial Data | settings paper |
 | `drop` | the drop tap 0.45 m ahead on the desk → S04 | S03 + `desk` |
 | `preset a4\|28\|34\|custom` | paper size chip | S03 / S04 |
 | `corner i dx dy` | drags corner i (1..4) by dx, dy paper mm | S04 / S19 |
@@ -97,7 +105,14 @@ Path to every state from a fresh install (`pm clear`, launch, wait for S01):
 - S13 / S13a-d / 怎么操作: `tab settings`, `sub a` … `sub h`. S14 / S14b: `clear` / `exit`.
 - S15: after `confirm`, force-stop and relaunch (anchor restore). S17: real frame + `tracking lost`. S18: `goto S18`.
 
+## Spatial Data permission (v0.1.2, D58)
+
+The manifest asks for `com.picovr.permission.SPATIAL_DATA` (plane detection). Entering any desk / paper screen
+(S02 / S03 / S04 / S19) without it goes to S18, which shows the system prompt; ON_RESUME re-checks and carries on to
+the screen the user was going to. After two refusals [授权] becomes [去系统设置]. A system that does not define the
+permission (the emulator image so far) counts as granted. Log prefix `PERM`.
+
 ## Logs
 
 Tag `BrushTip`. Prefixes: `STATE UI ITEM STROKE BRUSH ALIGN ANCHOR PLANE DESK WINDOW GATE FRAME DIAG CMD DUMP TAP DRAG
-SOUND OVERFLOW`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.
+SOUND OVERFLOW PERM PROGRESS`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.

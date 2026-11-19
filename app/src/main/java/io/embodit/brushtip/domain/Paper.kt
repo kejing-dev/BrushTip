@@ -293,3 +293,25 @@ data class CellGrid(val cellMm: Float, val cols: Int, val rows: Int, val hand: H
         }
     }
 }
+
+/**
+ * The practice cell pointer against the sheet it points into (QA #2 q2-3: a 3 x 3 virtual desk practised to cell 7,
+ * then an A4 sheet of 5 practice cells read "7 / 5" and the first character already said the sheet was full).
+ */
+object PracticeCell {
+    /** The pointer is only valid on this grid when it falls inside it; otherwise the sheet changed under it: cell 1. */
+    fun fit(index: Int, cells: Int): Int = if (cells <= 0 || index !in 0 until cells) 0 else index
+
+    /**
+     * After [对好了]: a new sheet (first alignment, [我有真纸], a different size or the virtual paper swapped for a real
+     * one) starts at cell 1; re-aligning the same sheet keeps the place, clamped to the grid.
+     */
+    fun afterAlign(index: Int, cells: Int, previous: PaperFrame?, next: PaperFrame, realign: Boolean): Int {
+        val same = realign && previous != null && !previous.virtual &&
+            kotlin.math.abs(previous.widthMm - next.widthMm) < 2f && kotlin.math.abs(previous.heightMm - next.heightMm) < 2f
+        return if (same) fit(index, cells) else 0
+    }
+
+    /** "N / M" with N always within 1..M. */
+    fun reading(index: Int, cells: Int): Pair<Int, Int> = (fit(index, cells) + 1) to cells.coerceAtLeast(1)
+}

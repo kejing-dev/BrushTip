@@ -20,9 +20,10 @@ case "$(uname -s)" in
     export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:--Djavax.net.ssl.trustStoreType=WINDOWS-ROOT}"
     export PATH="$JAVA_HOME/bin:$HOME/Android/Sdk/platform-tools:$PATH" ;;
   *)
-    DEV=${DEV:-emulator-5556}
-    AVD=${AVD:-PICO_6_1_kj-mbp_2}
-    export JAVA_HOME="${JAVA_HOME:-$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home}" ;;
+    # macOS: borrow a line emulator with the factory's bin/emu_borrow.py and pass DEV / AVD
+    DEV=${DEV:-}
+    AVD=${AVD:-}
+    export JAVA_HOME="${JAVA_HOME:-$(ls -d $HOME/.pico/primer-cli/jdk/jdk-21*/Contents/Home 2>/dev/null | tail -1)}" ;;
 esac
 mkdir -p "$ROOT/.scratch"
 

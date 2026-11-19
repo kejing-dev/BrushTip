@@ -206,7 +206,7 @@
     <string name="lost_title">看一眼你的纸，稍等…</string>
     <string name="lost_sub">格子和幽灵笔先收起来了</string>
     <string name="perm_title">要把格子投到你的纸上，需要空间权限</string>
-    <string name="perm_sub">只用来找桌面、记住纸放在哪</string>
+    <string name="perm_spatial_missing">请打开「空间数据」（Spatial Data）权限，只用来找桌面、记住纸放在哪</string>
     <string name="virtual_first">先用虚拟桌</string>
     <string name="grant">授权</string>
     <string name="go_settings">去系统设置</string>

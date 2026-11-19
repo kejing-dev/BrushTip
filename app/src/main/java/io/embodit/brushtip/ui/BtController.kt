@@ -17,6 +17,7 @@ import io.embodit.brushtip.domain.Lessons
 import io.embodit.brushtip.domain.P2
 import io.embodit.brushtip.domain.PaperFit
 import io.embodit.brushtip.domain.PaperFrame
+import io.embodit.brushtip.domain.PracticeCell
 import io.embodit.brushtip.domain.PaperPose
 import io.embodit.brushtip.domain.Quat4
 import io.embodit.brushtip.domain.School
@@ -31,6 +32,7 @@ import io.embodit.brushtip.platform.Lang
 import io.embodit.brushtip.platform.Prefs
 import io.embodit.brushtip.platform.Progress
 import io.embodit.brushtip.platform.Sound
+import io.embodit.brushtip.platform.SpatialDataPermission
 import io.embodit.brushtip.platform.Store
 import io.embodit.brushtip.platform.Volume
 import io.embodit.brushtip.platform.anchor.WorldAnchorGateway
@@ -242,7 +244,14 @@ object BtController {
 
     private fun set(f: (BtUiState) -> BtUiState) {
         val before = _state.value
-        val after = f(before)
+        var after = f(before)
+        // q2-3: whatever changed the sheet (alignment, virtual desk, cell size, hand), the practice pointer stays on it
+        val cells = after.grid?.practice?.size
+        if (cells != null && cells > 0 && PracticeCell.fit(after.progress.practiceCell, cells) != after.progress.practiceCell) {
+            BtLog.i("PROGRESS practice cell ${after.progress.practiceCell + 1} outside the sheet's $cells cells -> 1")
+            after = after.copy(progress = after.progress.copy(practiceCell = 0))
+            store?.saveProgress(after.progress)
+        }
         _state.value = after
         if (before.screen != after.screen || before.settingsSub != after.settingsSub || before.more != after.more || before.schoolPicker != after.schoolPicker || before.confirm != after.confirm) {
             BtLog.i("STATE ${before.screen.id} -> ${after.screen.id} ${after.line()}")
@@ -335,6 +344,11 @@ object BtController {
     // ============================================================================================ navigation
 
     fun go(screen: Screen) {
+        // D58: plane detection only with SPATIAL_DATA; the page asks for it and ON_RESUME brings the target back
+        if (screen in PLANE_SCREENS && !SpatialDataPermission.granted(appContext)) {
+            askSpatialData(screen)
+            return
+        }
         set { s ->
             var n = s.copy(screen = screen)
             if (screen != Screen.SETTINGS && screen != Screen.CONFIRM) n = n.copy(settingsSub = null, confirm = null)
@@ -344,6 +358,35 @@ object BtController {
         }
         planesFor(screen)
         if (screen == Screen.FIND_DESK) startDeskTimer()
+    }
+
+    private val PLANE_SCREENS = setOf(Screen.FIND_DESK, Screen.DROP_FRAME, Screen.ALIGN, Screen.REALIGN)
+    private var permTarget: Screen? = null
+    private var permAsked = false
+
+    private fun askSpatialData(target: Screen) {
+        permTarget = target
+        BtLog.i("PERM spatial data missing before ${target.id} -> S18 (denied=${_state.value.permissionDenied})")
+        go(Screen.NO_PERMISSION)
+        if (_state.value.permissionDenied <= 1) permAsked = SpatialDataPermission.request(activity)
+    }
+
+    /** ON_RESUME (and [授权] after the system prompt): granted now -> carry on to where the user was going. */
+    fun recheckPermissions() {
+        val s = _state.value
+        if (s.screen != Screen.NO_PERMISSION) return
+        if (SpatialDataPermission.granted(appContext)) {
+            val to = permTarget ?: Screen.FIND_DESK
+            BtLog.i("PERM spatial data granted -> ${to.id}")
+            permTarget = null
+            permAsked = false
+            set { it.copy(permissionDenied = 0) }
+            go(to)
+        } else if (permAsked) {
+            permAsked = false
+            set { it.copy(permissionDenied = it.permissionDenied + 1) }
+            BtLog.i("PERM spatial data still missing (denied=${_state.value.permissionDenied})")
+        }
     }
 
     private fun planesFor(screen: Screen) {
@@ -534,7 +577,7 @@ object BtController {
             }
             Ev.HaveRealPaper -> {
                 set { it.copy(returnTo = returnScreen(it), align = AlignState()) }
-                if (s.permissionDenied > 0) go(Screen.NO_PERMISSION) else if (s.deskSeen) go(Screen.DROP_FRAME) else go(Screen.FIND_DESK)
+                if (s.deskSeen) go(Screen.DROP_FRAME) else go(Screen.FIND_DESK)
             }
             Ev.AnyCharOpen -> {
                 set { it.copy(anyMissing = null, anyText = "") }
@@ -594,10 +637,10 @@ object BtController {
                 set { it.copy(returnTo = null) }
                 go(to)
             }
-            Ev.Grant -> {
-                set { it.copy(permissionDenied = 0) }
-                go(Screen.LOADING)
-                main.postDelayed({ onHeadReady() }, 300)
+            Ev.Grant -> when {
+                SpatialDataPermission.granted(appContext) -> recheckPermissions()
+                s.permissionDenied > 1 -> SpatialDataPermission.openSettings(activity ?: appContext)
+                else -> permAsked = SpatialDataPermission.request(activity)
             }
             is Ev.Background -> {
                 if (e.on) saveNow()
@@ -637,6 +680,10 @@ object BtController {
         BtLog.i(BtLog.f("ALIGN done center=%s yaw=%.1f size=%.0fx%.0f lift=%.0f", BtLog.pos(frame.pose.center), Math.toDegrees(frame.pose.yaw.toDouble()), frame.widthMm, frame.heightMm, frame.liftMm))
         sound.tick()
         val first = s.savedFrame == null && s.returnTo == null
+        val cells = CellGrid.layout(frame.widthMm, frame.heightMm, s.prefs.cellMm, s.prefs.hand).practice.size
+        val cell = PracticeCell.afterAlign(s.progress.practiceCell, cells, a.previous ?: s.frame, frame, a.realign)
+        if (cell != s.progress.practiceCell) updateProgress { it.copy(practiceCell = cell) }
+        BtLog.i("PROGRESS aligned sheet: practice cell ${cell + 1}/$cells (realign=${a.realign})")
         set { it.copy(frame = frame, savedFrame = frame, align = null, paperFull = false) }
         saveFrameWithAnchor(frame)
         go(Screen.ALIGNED)
@@ -741,9 +788,10 @@ object BtController {
         val item = s.item ?: return
         val grid = s.grid
         val cells = grid?.practice?.size ?: 1
-        val next = s.progress.practiceCell + 1
+        val cur = PracticeCell.fit(s.progress.practiceCell, cells)
+        val next = cur + 1
         val full = next >= cells
-        updateProgress { p -> p.with(item.id) { it.copy(practiced = true, watched = true) }.copy(practiceCell = if (full) p.practiceCell else next) }
+        updateProgress { p -> p.with(item.id) { it.copy(practiced = true, watched = true) }.copy(practiceCell = if (full) cur else next) }
         BtLog.i("PROGRESS practiced ${item.id} cell=${_state.value.progress.practiceCell + 1}/$cells full=$full")
         set { it.copy(paperFull = full, compare = true, playing = false) }
         go(Screen.DONE)

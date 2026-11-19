@@ -95,6 +95,8 @@ fun BtScreen() {
                         scene.pause()
                     }
                     Lifecycle.Event.ON_START -> scene.resume()
+                    // D58: back from the system prompt / settings: re-check SPATIAL_DATA and carry on if it is on now
+                    Lifecycle.Event.ON_RESUME -> BtController.recheckPermissions()
                     else -> Unit
                 }
             }

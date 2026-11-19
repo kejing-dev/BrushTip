@@ -58,7 +58,7 @@
     <string name="set_nature_slogan">Hooks and corners, used together for the first time.</string>
     <string name="set_yong_slogan">Five strokes, eight techniques. Every teacher starts here.</string>
     <string name="set_door_slogan">More strokes now. Look at the layout before the tip.</string>
-    <string name="set_mine_slogan">Write any character you like, or lay your own copybook on the paper.</string>
+    <string name="set_mine_slogan">Write any character, or trace your own copybook.</string>
     <string name="practised_n">%1$d of %2$d practised</string>
     <string name="start_set">Start</string>
     <string name="any_char">Any character</string>
@@ -206,7 +206,7 @@
     <string name="lost_title">Glance at your paper, one moment…</string>
     <string name="lost_sub">The grid and the ghost brush are hidden for now.</string>
     <string name="perm_title">To put the grid on your paper, we need spatial permission</string>
-    <string name="perm_sub">Only to find the desk and remember where the paper is.</string>
+    <string name="perm_spatial_missing">Turn on Spatial Data. Only to find the desk and remember where the paper is.</string>
     <string name="virtual_first">Virtual desk for now</string>
     <string name="grant">Allow</string>
     <string name="go_settings">System settings</string>

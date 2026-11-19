@@ -4,9 +4,11 @@
 # progress-losing confirm). Run from the project root after the final build.
 set -u
 S="$1"
-ADB="${ADB:-/c/Users/Admin/Android/Sdk/platform-tools/adb.exe}"
-B=../spatial-app-factory/apps/brush-tip/build
-V=$B/${VERDIR:-v011}
+ADB="${ADB:-$(command -v adb 2>/dev/null || ls "$HOME/Library/Android/sdk/platform-tools/adb" "$HOME/Android/Sdk/platform-tools/adb" "$HOME/Android/Sdk/platform-tools/adb.exe" 2>/dev/null | head -1)}"
+# the factory checkout: next to the project (Windows) or FACTORY=<path> (kj-mbp-m5: ~/Desktop/Spatial Apps/spatial-app-factory)
+FACTORY="${FACTORY:-$( [ -d "../spatial-app-factory" ] && echo ../spatial-app-factory || echo "$HOME/Desktop/Spatial Apps/spatial-app-factory")}"
+B="$FACTORY/apps/brush-tip/build"
+V="$B/${VERDIR:-v012}"
 rm -rf "$V"; mkdir -p "$V"
 until [ "$("$ADB" -s "$S" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 5; done
 sleep 30
