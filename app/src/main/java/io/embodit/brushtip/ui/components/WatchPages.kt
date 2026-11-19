@@ -205,8 +205,8 @@ internal fun WatchPlate(state: BtUiState?) {
                 if (w.done) Key(rs(R.string.watch_replay), "wplate_play", KeyKind.PRIMARY, modifier = Modifier.weight(1f)) { onEvent(Ev.Watch(WatchCmd.Replay)) }
                 else Key(rs(if (w.playing) R.string.watch_pause else R.string.watch_play), "wplate_play", KeyKind.PRIMARY, modifier = Modifier.weight(1f)) { onEvent(Ev.Watch(WatchCmd.Toggle)) }
                 IconKey(R.drawable.ic_skip_next, rs(R.string.watch_next), "wplate_next", enabled = !w.done) { onEvent(Ev.Watch(WatchCmd.Next)) }
-                Key(rs(R.string.watch_speed, speedText(w.speed)), "wplate_speed", modifier = Modifier.width(92.dp)) { onEvent(Ev.WatchSpeed(null)) }
-                Key(viewName(w.view), "wplate_view", icon = R.drawable.ic_visibility, modifier = Modifier.width(148.dp)) { onEvent(Ev.WatchSetView(null)) }
+                Key(rs(R.string.watch_speed, speedText(w.speed)), "wplate_speed", modifier = Modifier.width(96.dp)) { onEvent(Ev.WatchSpeed(null)) }
+                Key(rs(R.string.view_key, viewName(w.view)), "wplate_view", modifier = Modifier.width(136.dp)) { onEvent(Ev.WatchSetView(null)) }
             }
         }
     }

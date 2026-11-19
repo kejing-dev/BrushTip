@@ -49,7 +49,7 @@ object PanelSizes {
     const val STROKE_H = 120f
     const val HINT_W = 360f
     /** The Watch plate (v0.2): five keys in its second row. */
-    const val WATCH_W = 540f
+    const val WATCH_W = 560f
     const val HINT_H = 72f
     /** Physical size of a plate dp (design: 360 dp = 0.18 m). */
     const val PLATE_M_PER_DP = 0.0005f

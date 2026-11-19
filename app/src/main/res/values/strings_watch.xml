@@ -27,6 +27,7 @@
     <string name="watch_prev">Previous stroke</string>
     <string name="watch_next">Next stroke</string>
     <string name="watch_speed">%1$s×</string>
+    <string name="view_key">View: %1$s</string>
     <string name="view_desk">Desk</string>
     <string name="view_top">Top</string>
     <string name="view_side">Side</string>

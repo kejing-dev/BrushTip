@@ -27,6 +27,7 @@
     <string name="watch_prev">上一笔</string>
     <string name="watch_next">下一笔</string>
     <string name="watch_speed">%1$s×</string>
+    <string name="view_key">视角：%1$s</string>
     <string name="view_desk">书案</string>
     <string name="view_top">俯视</string>
     <string name="view_side">侧面</string>
