@@ -9,7 +9,14 @@ recognised or graded.
 
 - PICO OS 6, Full Space (Stage, Mixed passthrough), Spatial SDK 6.1.9, `io.embodit.brushtip`
 - Four schools: Yan / Liu / Ou / Zhao style (颜 / 柳 / 欧 / 赵), computed from the rules of public-domain steles
-- Six lesson sets (8 basic strokes + 25 characters), any of the 3755 GB2312 level-1 characters, your own copybook image
+- Two modes: **Watch** (看示范: a solid brush writes on a virtual sheet with real-looking ink, slow motion 0.25× / 0.5× / 1×,
+  stroke by stroke, drag the brush to scrub a stroke, top / side / close-up views, pressure and speed curves, a seal and a
+  saved sheet at the end) and **Write along** (跟着写: the ghost brush over your real paper)
+- Each school has its own structure and stroke shapes (`docs`: `tools/styles_compare.py` draws them side by side)
+- 14 copybook sets, 155 items (15 basic strokes + 140 characters), six of them from classic steles (Duobao Pagoda, Yan
+  Qinli, Xuanmi Pagoda, Jiucheng Palace, Danba, Three Gates); any of the 3755 GB2312 level-1 characters; your own
+  copybook image
+- Chinese and English: every lesson character shows its pinyin and a one-line meaning (永 yǒng · forever)
 - Paper of any size aligned by four corners, remembered with a world anchor; a virtual desk when there is none
 - Chinese / English
 
