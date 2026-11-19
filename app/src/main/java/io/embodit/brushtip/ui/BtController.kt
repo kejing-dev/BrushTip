@@ -428,6 +428,26 @@ object BtController {
         BtLog.i("PERM spatial data missing before ${target.id} -> S18 (denied=${_state.value.permissionDenied})")
         go(Screen.NO_PERMISSION)
         if (_state.value.permissionDenied <= 1) permAsked = SpatialDataPermission.request(activity)
+        startPermPoll()
+    }
+
+    private var permPoll: Job? = null
+
+    /**
+     * q3-1 (D58): in Shared / Full Space the system settings open as another window and this app gets no ON_PAUSE /
+     * ON_RESUME, so the permission page looks once a second while it is showing and carries on the moment the grant arrives.
+     */
+    private fun startPermPoll() {
+        permPoll?.cancel()
+        permPoll = scope.launch {
+            while (PermPoll.keepLooking(_state.value.screen == Screen.NO_PERMISSION)) {
+                delay(PermPoll.INTERVAL_MS)
+                if (PermPoll.advance(_state.value.screen == Screen.NO_PERMISSION, SpatialDataPermission.granted(appContext))) {
+                    BtLog.i("PERM poll: granted while on S18")
+                    recheckPermissions()
+                }
+            }
+        }
     }
 
     /** ON_RESUME (and [授权] after the system prompt): granted now -> carry on to where the user was going. */
@@ -585,7 +605,11 @@ object BtController {
                 go(s.returnTo ?: if (prev != null) Screen.COPYBOOK else Screen.WELCOME)
             }
             is Ev.Lift -> s.align?.let { a -> set { it.copy(align = a.copy(liftMm = (a.liftMm + e.dMm).coerceIn(-PaperFrame.LIFT_MAX_MM, PaperFrame.LIFT_MAX_MM))) } }
-            is Ev.PickSet -> set { it.copy(setIndex = e.index.coerceIn(0, Lessons.SETS.size)) }
+            is Ev.PickSet -> {
+                set { it.copy(setIndex = e.index.coerceIn(0, Lessons.SETS.size)) }
+                // a stele set is written in its own school (q3-3 / q3-4): the school key shows the change
+                Lessons.SETS.getOrNull(e.index)?.school?.takeIf { it != s.prefs.school }?.let { id -> onEvent(Ev.PickSchool(id)) }
+            }
             Ev.OpenSchools -> set { it.copy(schoolPicker = true) }
             is Ev.PickSchool -> {
                 if (e.id != null && e.id != s.prefs.school) {
@@ -1054,6 +1078,19 @@ object BtController {
     const val DESK_BELOW_M = 0.42f
     const val DESK_MIN_CM = 55
     const val DESK_MAX_CM = 90
+}
+
+/** q3-1: the once-a-second look at the permission while S18 is showing (pure, unit-tested). */
+object PermPoll {
+    const val INTERVAL_MS = 1000L
+
+    fun keepLooking(onPermissionPage: Boolean): Boolean = onPermissionPage
+
+    /** True when the page should move on now: still on S18 and the permission has been granted meanwhile. */
+    fun advance(onPermissionPage: Boolean, granted: Boolean): Boolean = onPermissionPage && granted
+
+    /** How long after the grant the page moves on at the latest, given when the grant happened in the poll cycle. */
+    fun worstCaseMs(): Long = INTERVAL_MS
 }
 
 /** Restored-anchor sanity (D9 addition): behind the user, > 45 deg off the heading or > 2.5 m away is not restored silently. */

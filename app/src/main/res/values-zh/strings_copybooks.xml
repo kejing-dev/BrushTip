@@ -39,4 +39,11 @@
     <string name="about_steles">碑帖字帖的字都选自原碑的碑文，原碑属公有领域。不附拓片照片，也不含字体轮廓：字形全部由 Make Me a Hanzi 的笔画中线按各家的笔法规则算出。</string>
     <string name="license_lgpl_title">GNU LGPL 3（字典数据）</string>
     <string name="license_gpl_title">GNU GPL 3（LGPL 引用）</string>
+    <string name="set_thousand_full">《千字文》开头几句（周兴嗣，南朝梁）</string>
+    <string name="set_duobao_full">《多宝塔碑》颜真卿，752 年</string>
+    <string name="set_qinli_full">《颜勤礼碑》颜真卿，779 年</string>
+    <string name="set_xuanmi_full">《玄秘塔碑》柳公权，841 年</string>
+    <string name="set_jiucheng_full">《九成宫醴泉铭》欧阳询，632 年</string>
+    <string name="set_danba_full">《胆巴碑》赵孟頫，1316 年</string>
+    <string name="set_sanmen_full">《玄妙观重修三门记》赵孟頫，约 1302–1303 年</string>
 </resources>

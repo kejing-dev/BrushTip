@@ -105,7 +105,7 @@ internal fun WatchPage(state: BtUiState, onEvent: (Ev) -> Unit) {
                 GlyphCanvas(item, state.school, 64.dp, BtColors.CardInk, highlight = if (w.done || w.strokes == 0) -1 else w.stroke, accent = BtColors.Warning)
             }
             Column(Modifier.weight(1f)) {
-                Line(rs(R.string.watch_char, itemLabel(item, state), schoolName(state.school)), "watch_char", BtType.bodySmall, 1, PicoTheme.colorScheme.labelSecondary)
+                Line(rs(R.string.watch_char, charLine(item, state), schoolName(state.school)), "watch_char", BtType.bodySmall, 1, PicoTheme.colorScheme.labelSecondary)
                 val title = when {
                     w.strokes == 0 -> rs(R.string.watch_loading)
                     w.done -> rs(R.string.watch_done)

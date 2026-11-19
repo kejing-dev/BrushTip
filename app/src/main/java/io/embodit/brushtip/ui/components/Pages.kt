@@ -93,6 +93,7 @@ internal fun WindowContent(state: BtUiState, onEvent: (Ev) -> Unit) {
             'd' -> AboutPage(state, onEvent)
             'h' -> HowToPage(onEvent)
             'l' -> LicensePage(onEvent)
+            's' -> SourcesPage(onEvent)
             else -> SettingsHome(state, onEvent)
         }
         Screen.CONFIRM -> ConfirmPage(state, onEvent)
@@ -161,17 +162,47 @@ internal fun Modifier.dwell(name: String, onFire: () -> Unit): Modifier {
 internal fun schoolName(s: School): String = rs(when (s.id) { "liu" -> R.string.school_liu; "ou" -> R.string.school_ou; "zhao" -> R.string.school_zhao; else -> R.string.school_yan })
 
 @Composable
-internal fun setName(i: Int): String = rs(listOf(R.string.set_basics, R.string.set_count, R.string.set_people, R.string.set_nature, R.string.set_yong, R.string.set_door, R.string.set_mine)[i.coerceIn(0, 6)])
+internal fun setName(i: Int): String = rs(Lessons.SETS.getOrNull(i)?.let { SET_NAMES[it.id] } ?: R.string.set_mine)
+
+private val SET_NAMES = mapOf(
+    "basics" to R.string.set_basics, "count" to R.string.set_count, "people" to R.string.set_people, "nature" to R.string.set_nature, "yong" to R.string.set_yong,
+    "daily" to R.string.set_daily, "door" to R.string.set_door, "thousand" to R.string.set_thousand, "duobao" to R.string.set_duobao, "qinli" to R.string.set_qinli,
+    "xuanmi" to R.string.set_xuanmi, "jiucheng" to R.string.set_jiucheng, "danba" to R.string.set_danba, "sanmen" to R.string.set_sanmen,
+)
+private val SET_SLOGANS = mapOf(
+    "basics" to R.string.set_basics_slogan, "count" to R.string.set_count_slogan, "people" to R.string.set_people_slogan, "nature" to R.string.set_nature_slogan, "yong" to R.string.set_yong_slogan,
+    "daily" to R.string.set_daily_slogan, "door" to R.string.set_door_slogan, "thousand" to R.string.set_thousand_slogan, "duobao" to R.string.set_duobao_slogan, "qinli" to R.string.set_qinli_slogan,
+    "xuanmi" to R.string.set_xuanmi_slogan, "jiucheng" to R.string.set_jiucheng_slogan, "danba" to R.string.set_danba_slogan, "sanmen" to R.string.set_sanmen_slogan,
+)
+internal val SET_SOURCES = mapOf(
+    "basics" to R.string.set_basics_source, "count" to R.string.set_count_source, "people" to R.string.set_people_source, "nature" to R.string.set_nature_source, "yong" to R.string.set_yong_source,
+    "daily" to R.string.set_daily_source, "door" to R.string.set_door_source, "thousand" to R.string.set_thousand_source, "duobao" to R.string.set_duobao_source, "qinli" to R.string.set_qinli_source,
+    "xuanmi" to R.string.set_xuanmi_source, "jiucheng" to R.string.set_jiucheng_source, "danba" to R.string.set_danba_source, "sanmen" to R.string.set_sanmen_source,
+)
+
+/** Full title of a classic: transliteration + translation in English (q3-2), title + calligrapher + year in Chinese. */
+internal val SET_FULL = mapOf(
+    "thousand" to R.string.set_thousand_full, "duobao" to R.string.set_duobao_full, "qinli" to R.string.set_qinli_full, "xuanmi" to R.string.set_xuanmi_full,
+    "jiucheng" to R.string.set_jiucheng_full, "danba" to R.string.set_danba_full, "sanmen" to R.string.set_sanmen_full,
+)
+
+/** The row after the built-in sets is 我的 (any character / my copybook image). */
+internal val MINE_INDEX: Int
+    get() = Lessons.SETS.size
 
 @Composable
-private fun setSlogan(i: Int): String = rs(listOf(R.string.set_basics_slogan, R.string.set_count_slogan, R.string.set_people_slogan, R.string.set_nature_slogan, R.string.set_yong_slogan, R.string.set_door_slogan, R.string.set_mine_slogan)[i.coerceIn(0, 6)])
+private fun setSlogan(i: Int): String = rs(Lessons.SETS.getOrNull(i)?.let { SET_SLOGANS[it.id] } ?: R.string.set_mine_slogan)
 
-/** The character with pinyin-free English gloss (design i18n: the character itself is never translated). */
+/** "永 yǒng · 长久，永远" / "永 yǒng · forever" (q3-2): the character, its reading and a one-line meaning in the UI language. */
+@Composable
+internal fun charLine(item: Item, state: BtUiState): String = if (item.isStroke) itemLabel(item, state) else Content.dict.label(item.ch, zhUi())
+
+/** The short name of an item: a stroke's name, or the bare character (it is never translated). */
 @Composable
 internal fun itemLabel(item: Item, state: BtUiState): String {
     if (item.isStroke) {
         val kinds = Content.styled(item, state.school)?.strokes?.firstOrNull()?.kinds ?: emptyList()
-        return StrokeWords.nameWithPinyin(kinds, zhUi())
+        return Lessons.basicStrokeName(item, zhUi()) ?: StrokeWords.nameWithPinyin(kinds, zhUi())
     }
     return item.ch
 }
@@ -308,12 +339,15 @@ private fun AlignedPage() {
 @Composable
 private fun CopybookPage(state: BtUiState, onEvent: (Ev) -> Unit) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        // left: seven set rows (one control, design M2)
-        Column(Modifier.width(176.dp).fillMaxHeight().probe("set_list"), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            for (i in 0..6) {
+        // left: the set rows (one control, design M2); 14 sets + 我的 scroll, the chosen row is brought into view
+        val scroll = rememberScrollState()
+        val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.toPx() }
+        androidx.compose.runtime.LaunchedEffect(state.setIndex) { scroll.animateScrollTo(((state.setIndex - 3) * rowPx).toInt().coerceAtLeast(0)) }
+        Column(Modifier.width(176.dp).fillMaxHeight().verticalScroll(scroll).probe("set_list"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (i in 0..MINE_INDEX) {
                 val sel = state.setIndex == i
                 Box(
-                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (sel) BtColors.SelectedRow else Color.Transparent).clickable { onEvent(Ev.PickSet(i)) }.padding(horizontal = 12.dp).probe("set_$i"),
+                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(if (sel) BtColors.SelectedRow else Color.Transparent).clickable { onEvent(Ev.PickSet(i)) }.padding(horizontal = 12.dp).probe("set_$i"),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(setName(i), style = BtType.bodySmall, color = if (sel) BtColors.OnFill else PicoTheme.colorScheme.labelPrimary, maxLines = 2, onTextLayout = fits("text/set_$i"))
@@ -325,7 +359,8 @@ private fun CopybookPage(state: BtUiState, onEvent: (Ev) -> Unit) {
                 Line(setSlogan(state.setIndex), "slogan", BtType.bodySmall, 3, modifier = Modifier.weight(1f))
                 Key(schoolName(state.school) + " ›", "school", icon = R.drawable.ic_school) { onEvent(Ev.OpenSchools) }
             }
-            if (state.setIndex == 6) MineCards(state, onEvent) else SetCells(state, onEvent)
+            Lessons.SETS.getOrNull(state.setIndex)?.let { SET_FULL[it.id] }?.let { Line(rs(it), "set_full", BtType.label, 3, PicoTheme.colorScheme.labelSecondary, modifier = Modifier.fillMaxWidth()) }
+            if (state.setIndex >= MINE_INDEX) MineCards(state, onEvent) else SetCells(state, onEvent)
         }
     }
 }
@@ -334,18 +369,22 @@ private fun CopybookPage(state: BtUiState, onEvent: (Ev) -> Unit) {
 private fun SetCells(state: BtUiState, onEvent: (Ev) -> Unit) {
     val set = Lessons.SETS[state.setIndex]
     val items = set.items
-    val perRow = if (items.size > 5) 4 else 3
-    Column(Modifier.fillMaxWidth().probe("cells"), verticalArrangement = Arrangement.spacedBy(GAP)) {
+    // v0.2: every set has 10-15 items; five 56 dp tiles per row keep the start key on the page
+    val dense = items.size > 8
+    val tight = items.size > 10
+    val perRow = if (tight) 6 else if (dense) 5 else if (items.size > 5) 4 else 3
+    val gap = if (tight) 6.dp else if (dense) 8.dp else GAP
+    Column(Modifier.fillMaxWidth().probe("cells"), verticalArrangement = Arrangement.spacedBy(gap)) {
         items.chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { item ->
                     val p = state.progress.of(item.id)
                     Column(
-                        Modifier.size(width = 64.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.OpenItem(item)) }.probe("cell_${item.id}"),
+                        Modifier.size(width = if (tight) 48.dp else if (dense) 56.dp else 64.dp, height = if (dense) 64.dp else 72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.OpenItem(item)) }.probe("cell_${item.id}"),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        GlyphCanvas(item, state.school, 52.dp, BtColors.CardInk)
-                        Spacer(Modifier.height(4.dp))
+                        GlyphCanvas(item, state.school, if (tight) 42.dp else if (dense) 46.dp else 52.dp, BtColors.CardInk)
+                        Spacer(Modifier.height(if (dense) 2.dp else 4.dp))
                         Dot(if (p.practiced) BtColors.Success else if (p.watched) BtColors.CardInkDim else Color.Transparent)
                     }
                 }
@@ -431,7 +470,7 @@ private fun PracticePage(state: BtUiState, onEvent: (Ev) -> Unit) {
                 GlyphCanvas(item, state.school, 64.dp, BtColors.CardInk, highlight = state.stroke, accent = BtColors.Warning)
             }
             Column(Modifier.weight(1f)) {
-                Line(if (item.isStroke) itemLabel(item, state) else item.ch + (if (!zhUi()) " · " + rs(R.string.char_en_hint) else ""), "char", BtType.bodySmall, 1, PicoTheme.colorScheme.labelSecondary)
+                Line(charLine(item, state), "char", BtType.bodySmall, 1, PicoTheme.colorScheme.labelSecondary)
                 Line(strokeLabel(state), "stroke_label", BtType.title, 2)
             }
             MuteKey(state, onEvent)
@@ -609,7 +648,11 @@ private fun TracePage(state: BtUiState, onEvent: (Ev) -> Unit) {
 
 @Composable
 private fun SettingsHome(state: BtUiState, onEvent: (Ev) -> Unit) {
-    Page(rs(R.string.tab_settings), trailing = { MuteKey(state, onEvent) }, bottom = {
+    val zh = zhUi()
+    Page(rs(R.string.tab_settings), trailing = {
+        Key(rs(R.string.lang_switch), "lang_switch", icon = R.drawable.ic_language) { onEvent(Ev.SetLang(if (zh) Lang.EN else Lang.ZH)) }
+        MuteKey(state, onEvent)
+    }, bottom = {
         Key(rs(R.string.recall), "recall", icon = R.drawable.ic_center_focus_strong, modifier = Modifier.weight(1f)) { onEvent(Ev.Recall) }
         Key(rs(R.string.quit), "quit", KeyKind.DANGER, R.drawable.ic_logout, modifier = Modifier.weight(1f)) { onEvent(Ev.ExitAsk) }
     }) {
@@ -687,6 +730,7 @@ private fun AboutPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         // licence key so the page still fits without scrolling (D16)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
             Line(rs(R.string.about_version, BuildConfig.VERSION_NAME), "about_version", BtType.bodySmall, 1, modifier = Modifier.weight(1f))
+            Key(rs(R.string.sources), "sources", icon = R.drawable.ic_menu_book) { onEvent(Ev.SettingsSub('s')) }
             Key(rs(R.string.license_text), "license", icon = R.drawable.ic_info) { onEvent(Ev.SettingsSub('l')) }
         }
         Line(rs(R.string.about_data), "about_data", BtType.bodySmall, 6)
@@ -699,11 +743,34 @@ private fun AboutPage(state: BtUiState, onEvent: (Ev) -> Unit) {
 @Composable
 private fun LicensePage(onEvent: (Ev) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val text = remember { runCatching { context.assets.open("licenses/ARPHICPL.TXT").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    val text = remember {
+        listOf("ARPHICPL.TXT", "MAKEMEAHANZI-COPYING.txt", "MAKEMEAHANZI-LGPL.txt", "GPL-3.0.txt").joinToString("\n\n" + "=".repeat(40) + "\n\n") { f ->
+            f + "\n\n" + runCatching { context.assets.open("licenses/$f").bufferedReader().use { it.readText() } }.getOrDefault("")
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TitleRow(rs(R.string.license_title), leading = { BackKey("license_back") { onEvent(Ev.SettingsSub('d')) } }, trailing = { QuitKey("quit_l", onEvent) })
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).probe("license_text")) {
             Text(text, style = BtType.bodySmall, color = PicoTheme.colorScheme.labelPrimary)
+        }
+    }
+}
+
+/** 字帖出处 (q3-3): where every copybook set comes from and under which licence, the dictionary data, the steles. */
+@Composable
+private fun SourcesPage(onEvent: (Ev) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        TitleRow(rs(R.string.sources_title), leading = { BackKey("sources_back") { onEvent(Ev.SettingsSub('d')) } }, trailing = { QuitKey("quit_s", onEvent) })
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).probe("sources_text"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(rs(R.string.about_steles), style = BtType.bodySmall, color = PicoTheme.colorScheme.labelPrimary)
+            Text(rs(R.string.about_dict), style = BtType.bodySmall, color = PicoTheme.colorScheme.labelPrimary)
+            listOf(R.string.school_yan_stele_note, R.string.school_liu_stele_note, R.string.school_ou_stele_note, R.string.school_zhao_stele_note).forEach {
+                Text(rs(it), style = BtType.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
+            }
+            Lessons.SETS.forEachIndexed { i, set ->
+                Text(SET_FULL[set.id]?.let { rs(it) } ?: setName(i), style = BtType.body, color = PicoTheme.colorScheme.labelPrimary)
+                Text(rs(SET_SOURCES.getValue(set.id)), style = BtType.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
+            }
         }
     }
 }

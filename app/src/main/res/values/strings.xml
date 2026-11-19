@@ -52,7 +52,7 @@
     <string name="set_yong">The Eight in Yong</string>
     <string name="set_door">For the Front Door</string>
     <string name="set_mine">Mine</string>
-    <string name="set_basics_slogan">Eight strokes. Watch each three times, then write.</string>
+    <string name="set_basics_slogan">Fifteen strokes. Watch each three times, then write.</string>
     <string name="set_count_slogan">All bars. Get the spacing even first.</string>
     <string name="set_people_slogan">Let the two strokes spread wide. Mouths are wider on top.</string>
     <string name="set_nature_slogan">Hooks and corners, used together for the first time.</string>
@@ -70,10 +70,10 @@
     <string name="school_liu">Liu style</string>
     <string name="school_ou">Ou style</string>
     <string name="school_zhao">Zhao style</string>
-    <string name="school_yan_trait">Heavy: thin bars, thick posts</string>
-    <string name="school_liu_trait">Bony: square ends, needle tails</string>
-    <string name="school_ou_trait">Lean and tall</string>
-    <string name="school_zhao_trait">Round, a little cursive</string>
+    <string name="school_yan_trait">Broad: thin bars, thick posts</string>
+    <string name="school_liu_trait">Tight centre, square ends</string>
+    <string name="school_ou_trait">Tall, lean, rising bars</string>
+    <string name="school_zhao_trait">Flat, open, round</string>
     <string name="school_yan_stele">Yan Qinli Stele</string>
     <string name="school_liu_stele">Xuanmi Pagoda Stele</string>
     <string name="school_ou_stele">Jiucheng Palace Stele</string>
@@ -228,4 +228,7 @@
     <!-- plates -->
     <string name="plate_item">%1$s · open Practice when ready</string>
     <string name="look_level">Look straight ahead, the panel is coming</string>
+    <string name="lang_switch">中文</string>
+    <string name="sources">Sources</string>
+    <string name="sources_title">Where the copybooks come from</string>
 </resources>

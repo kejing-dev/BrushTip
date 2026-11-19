@@ -249,7 +249,7 @@ object DebugCommands {
         when (id.uppercase(Locale.US)) {
             "S07B" -> {
                 BtController.debugGoto(Screen.COPYBOOK)
-                return ev(Ev.PickSet(6))
+                return ev(Ev.PickSet(io.embodit.brushtip.domain.Lessons.SETS.size))
             }
             "S07C" -> {
                 BtController.debugGoto(Screen.COPYBOOK)

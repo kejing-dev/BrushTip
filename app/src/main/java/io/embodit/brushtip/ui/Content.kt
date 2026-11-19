@@ -2,6 +2,7 @@ package io.embodit.brushtip.ui
 
 import android.content.Context
 import android.os.SystemClock
+import io.embodit.brushtip.domain.CharDict
 import io.embodit.brushtip.domain.GlyphData
 import io.embodit.brushtip.domain.GlyphLibrary
 import io.embodit.brushtip.domain.Item
@@ -27,7 +28,14 @@ object Content {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<StrokePath>>?) = size > 24
     }
 
+    /** Pinyin + one-line meanings (assets/dict, q3-2). */
+    @Volatile var dict: CharDict = CharDict.EMPTY
+        private set
+
+    private fun asset(context: Context, name: String): String? = runCatching { context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull()
+
     fun load(context: Context) {
+        if (dict.size == 0) dict = runCatching { CharDict.parse(asset(context, "dict/chars.json"), asset(context, "dict/lesson-gloss.json")) }.onFailure { BtLog.e("CONTENT dict failed: $it", it) }.getOrDefault(CharDict.EMPTY)
         if (lib.size > 0) return
         val t0 = SystemClock.elapsedRealtime()
         lib = runCatching { GlyphLibrary.parse(context.assets.open("strokes/glyphs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }) }

@@ -42,6 +42,31 @@ data class SchoolMotion(
 
 enum class Cap { ROUND, SQUARE, POINT }
 
+/**
+ * A school's own structure (结体), v0.2 (q3-4: with one shared skeleton Liu / Ou / Zhao could not be told apart). Applied
+ * to every segment after the stroke has been cut and classified, so the stroke kinds stay what they were:
+ * [sx] / [sy] overall width / height, [gam] centre tightness (> 1 pulls the middle in and lets long strokes reach out),
+ * [slant] extra rise of horizontals toward the right, [bow] verticals bulging out (+) or drawn in (-), [low] stretch of
+ * the lower half (long legs), [lift] the whole character's centre of gravity moved up (glyph units).
+ */
+data class Structure(val sx: Double, val sy: Double, val gam: Double, val slant: Double, val bow: Double, val low: Double, val lift: Double) {
+    fun apply(p: Pt): Pt {
+        var dx = p.x - 512
+        var dy = p.y - 512
+        val r = max(0.05, hypot(dx, dy) / 400)
+        val g = r.pow(gam - 1)
+        dx *= g * sx
+        dy *= g * sy
+        if (dy > 0) dy *= low
+        val x = 512 + dx + bow * (dx / 380) * max(0.0, 1 - (dy / 400) * (dy / 400))
+        return Pt(x, 512 + dy - slant * dx - lift)
+    }
+
+    companion object {
+        val NONE = Structure(1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0)
+    }
+}
+
 /** One school's stroke-shape parameters (school1.js `window.SCHOOLS`). */
 data class School(
     val id: String,
@@ -51,20 +76,28 @@ data class School(
     val hs: DoubleArray, val he: DoubleArray, val heW: DoubleArray, val vs: Double, val tq: Double,
     val footU: Double, val footA: Double, val footB: Double, val smooth: Int, val joint: Double, val needle: Boolean,
     val k: SchoolMotion,
+    /** The school's own structure on top of the classification transform (v0.2). */
+    val st: Structure = Structure.NONE,
+    /** Hook length factor and the dot's width factor (v0.2 stroke-shape accents). */
+    val hookLen: Double = 1.0,
 ) {
     companion object {
-        val YAN = School("yan", 52.0, 104.0, 80.0, 122.0, 104.0, 80.0, 1.03, 1.0, 0.94, -0.03, 16.0, Cap.ROUND, 1.0, 0.86, 1.0,
-            doubleArrayOf(0.08, 0.18), doubleArrayOf(0.12, 0.42), doubleArrayOf(0.55, 0.85), 0.13, 0.9, 0.82, 0.75, 1.6, 3, 1.12, false,
-            SchoolMotion(SchoolMotion.Entry.CANG, 1.15, 0.82, 1.5, 25.0, 120.0, 0.16, 55.0, 75.0))
-        val LIU = School("liu", 50.0, 80.0, 76.0, 102.0, 84.0, 70.0, 0.96, 1.03, 1.1, 0.02, -3.0, Cap.SQUARE, 1.0, 0.9, 0.94,
-            doubleArrayOf(0.08, 0.16), doubleArrayOf(0.22, 0.22), doubleArrayOf(0.32, 0.6), 0.17, 1.9, 0.8, 1.0, 1.0, 0, 0.98, true,
-            SchoolMotion(SchoolMotion.Entry.CANG, 0.85, 1.05, 0.9, 25.0, 120.0, 0.08, 80.0, 95.0))
-        val OU = School("ou", 44.0, 66.0, 64.0, 88.0, 72.0, 60.0, 0.9, 1.05, 1.07, 0.05, -12.0, Cap.SQUARE, 0.85, 0.95, 0.97,
-            doubleArrayOf(0.05, 0.12), doubleArrayOf(0.14, 0.17), doubleArrayOf(0.3, 0.55), 0.12, 1.6, 0.7, 1.3, 1.1, 1, 0.95, true,
-            SchoolMotion(SchoolMotion.Entry.QIE, 0.3, 0.95, 0.8, 25.0, 120.0, 0.08, 65.0, 85.0))
-        val ZHAO = School("zhao", 50.0, 68.0, 66.0, 90.0, 76.0, 62.0, 1.04, 0.95, 1.0, 0.01, 4.0, Cap.POINT, 1.0, 0.9, 0.97,
-            doubleArrayOf(0.0, 0.06), doubleArrayOf(0.03, 0.14), doubleArrayOf(0.5, 0.7), 0.08, 1.25, 0.74, 1.4, 1.2, 4, 1.05, false,
-            SchoolMotion(SchoolMotion.Entry.LU, 0.0, 1.25, 0.5, 14.0, 170.0, 0.03, 75.0, 100.0))
+        val YAN = School("yan", 54.0, 118.0, 88.0, 132.0, 116.0, 86.0, 1.03, 1.0, 0.94, -0.03, 16.0, Cap.ROUND, 1.12, 0.84, 1.0,
+            doubleArrayOf(0.1, 0.2), doubleArrayOf(0.14, 0.46), doubleArrayOf(0.55, 0.85), 0.14, 0.9, 0.82, 0.75, 1.6, 3, 1.14, false,
+            SchoolMotion(SchoolMotion.Entry.CANG, 1.15, 0.82, 1.5, 25.0, 120.0, 0.16, 55.0, 75.0),
+            Structure(1.06, 0.97, 0.9, -0.01, 14.0, 1.0, -8.0), 0.9)
+        val LIU = School("liu", 42.0, 86.0, 78.0, 104.0, 88.0, 70.0, 0.96, 1.03, 1.1, 0.02, -3.0, Cap.SQUARE, 1.3, 0.82, 0.9,
+            doubleArrayOf(0.12, 0.26), doubleArrayOf(0.3, 0.3), doubleArrayOf(0.32, 0.6), 0.24, 2.2, 0.8, 1.0, 1.0, 0, 0.98, true,
+            SchoolMotion(SchoolMotion.Entry.CANG, 0.85, 1.05, 0.9, 25.0, 120.0, 0.08, 80.0, 95.0),
+            Structure(1.0, 1.0, 1.22, 0.05, 0.0, 1.04, 6.0), 1.25)
+        val OU = School("ou", 40.0, 54.0, 54.0, 76.0, 62.0, 52.0, 0.9, 1.05, 1.07, 0.05, -12.0, Cap.SQUARE, 0.7, 0.97, 0.98,
+            doubleArrayOf(0.03, 0.08), doubleArrayOf(0.08, 0.12), doubleArrayOf(0.3, 0.55), 0.08, 1.5, 0.7, 1.3, 1.1, 1, 0.92, true,
+            SchoolMotion(SchoolMotion.Entry.QIE, 0.3, 0.95, 0.8, 25.0, 120.0, 0.08, 65.0, 85.0),
+            Structure(0.86, 1.04, 1.03, 0.08, -14.0, 1.1, 22.0), 0.8)
+        val ZHAO = School("zhao", 58.0, 70.0, 70.0, 96.0, 84.0, 66.0, 1.04, 0.95, 1.0, 0.01, 4.0, Cap.POINT, 1.0, 0.8, 0.9,
+            doubleArrayOf(0.0, 0.04), doubleArrayOf(0.02, 0.1), doubleArrayOf(0.5, 0.7), 0.06, 1.1, 0.7, 1.5, 1.25, 6, 1.1, false,
+            SchoolMotion(SchoolMotion.Entry.LU, 0.0, 1.25, 0.5, 14.0, 170.0, 0.03, 75.0, 100.0),
+            Structure(1.1, 0.86, 0.97, 0.06, 5.0, 0.96, -14.0), 1.1)
 
         val ALL = listOf(YAN, LIU, OU, ZHAO)
 
@@ -428,6 +461,20 @@ object SchoolShapes {
             val segs = if (pts.size >= 2) split(pts) else mutableListOf(Seg(pts, plen(pts)))
             classify(segs)
             overrides[si]?.let { o -> applyOverride(segs, o) }
+            // v0.2: the school's own structure, after the kinds are settled (they must not change with the structure)
+            if (sc.st != Structure.NONE) {
+                for (j in segs.indices) {
+                    val a = segs[j]
+                    var q = a.pts.map { sc.st.apply(it) }
+                    // a longer / shorter hook (钩): scale the hook segment about its start
+                    if (a.kind == SegKind.K && sc.hookLen != 1.0) { val o = q[0]; q = q.map { Pt(o.x + (it.x - o.x) * sc.hookLen, o.y + (it.y - o.y) * sc.hookLen) } }
+                    val b = Seg(q, plen(q))
+                    b.kind = a.kind
+                    b.th = a.th
+                    b.te = a.te
+                    segs[j] = b
+                }
+            }
             val polys = ArrayList<List<Pt>>()
             var prevW = 0.0
             var needle = false

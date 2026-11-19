@@ -52,7 +52,7 @@
     <string name="set_yong">永字八法</string>
     <string name="set_door">贴在门上</string>
     <string name="set_mine">我的</string>
-    <string name="set_basics_slogan">八个笔画，每个都先看三遍再写</string>
+    <string name="set_basics_slogan">十五个笔画，每个都先看三遍再写</string>
     <string name="set_count_slogan">全是横竖，先把间距写匀</string>
     <string name="set_people_slogan">撇捺要张开，口要上宽下窄</string>
     <string name="set_nature_slogan">竖钩和横折第一次连着用</string>
@@ -70,10 +70,10 @@
     <string name="school_liu">柳体</string>
     <string name="school_ou">欧体</string>
     <string name="school_zhao">赵体</string>
-    <string name="school_yan_trait">厚重，横细竖粗</string>
-    <string name="school_liu_trait">骨力，方笔悬针</string>
-    <string name="school_ou_trait">瘦挺，字形偏长</string>
-    <string name="school_zhao_trait">圆润，带行书意</string>
+    <string name="school_yan_trait">宽博厚重，横细竖粗</string>
+    <string name="school_liu_trait">中宫收紧，方头悬针</string>
+    <string name="school_ou_trait">瘦长，横往右上斜</string>
+    <string name="school_zhao_trait">扁而舒展，圆润</string>
     <string name="school_yan_stele">《颜勤礼碑》</string>
     <string name="school_liu_stele">《玄秘塔碑》</string>
     <string name="school_ou_stele">《九成宫醴泉铭》</string>
@@ -228,4 +228,7 @@
     <!-- plates -->
     <string name="plate_item">%1$s · 准备好了就点「练」</string>
     <string name="look_level">抬头平视前方，面板马上出来</string>
+    <string name="lang_switch">English</string>
+    <string name="sources">出处</string>
+    <string name="sources_title">字帖出处</string>
 </resources>
