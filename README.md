@@ -20,6 +20,37 @@ recognised or graded.
 - Paper of any size aligned by four corners, remembered with a world anchor; a virtual desk when there is none
 - Chinese / English
 
+![Brush Tip 笔锋课](docs/cover.jpg)
+
+## Screenshots 截图
+
+| | |
+|---|---|
+| ![Watch](docs/01-watch.jpg) 看示范 · Yan style 永, curves and desk-side controls | ![Schools](docs/02-schools.jpg) 颜 / 柳 / 欧 / 赵 side by side (`tools/styles_compare.py`) |
+| ![Steles](docs/03-steles.jpg) 字帖 · Duobao Pagoda Stele, 14 copybook sets | ![Top view](docs/04-top-view.jpg) 看示范 · top view with stroke-order numbers |
+| ![Curves](docs/05-curves.jpg) Press and speed curves 提按 / 快慢曲线 | ![Write along](docs/06-write-along.jpg) 跟着写 · ghost brush over the paper |
+
+Screenshots and the demo video were taken in the PICO emulator, driven by debug commands: **not a recording of real
+hand gestures** (截图和演示视频是在模拟器里用调试命令驱动拍的，非真实手势录像).
+
+## Install 安装
+
+Download `BrushTip-v0.2.0.apk` from the [v0.2.0 release](https://github.com/kejing-dev/BrushTip/releases/tag/v0.2.0)
+(an unsigned `assembleRelease` build for store re-signing; for a headset, build and sign your own debug APK, see `AGENTS.md`).
+
+```bash
+adb install -r BrushTip-v0.2.0.apk
+pico-cli app launch io.embodit.brushtip
+```
+
+## Known issues in v0.2.0 已知问题
+
+- Watch mode: thin light seams in the ink where texture tiles meet (the saved PNG has none) 看示范墨迹有细接缝
+- With focus on the tab bar, controller A / X / ENTER switch to the Practice tab (nothing is lost) 页签获焦时 A / X / ENTER 跳到练习页
+- In the emulator's default view the desk-side control board starts off the left edge 默认视角案边牌左端出画
+- The seal always reads 永 印章总是「永」
+- The two curve / order switches and the copybook cells have no accessibility labels 两个开关和字帖格没有无障碍标签
+
 ## Data and licences
 
 - Stroke skeletons (centre lines, stroke order): [Make Me a Hanzi](https://github.com/skishore/makemeahanzi), derived
