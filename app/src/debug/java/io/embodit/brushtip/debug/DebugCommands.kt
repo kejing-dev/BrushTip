@@ -127,7 +127,7 @@ object DebugCommands {
             "advance" -> ev(Ev.SetAdvance(if (arg == "dwell") Advance.DWELL else Advance.PINCH))
             "mute" -> ev(Ev.SetMuted(on(arg)))
             "volume" -> ev(Ev.SetVolume(when (arg) { "mute" -> null; "mid" -> Volume.MID; "high" -> Volume.HIGH; else -> Volume.LOW }))
-            "sub" -> ev(Ev.SettingsSub(arg.firstOrNull()?.takeIf { it in "abcdhl" }))
+            "sub" -> ev(Ev.SettingsSub(arg.firstOrNull()?.takeIf { it in "abcdhls" }))
             "exit" -> ev(Ev.ExitAsk)
             "clear" -> ev(Ev.ClearAsk)
             "yes" -> ev(Ev.ConfirmYes)

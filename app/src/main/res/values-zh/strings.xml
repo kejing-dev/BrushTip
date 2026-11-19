@@ -171,7 +171,7 @@
     <string name="about_data">字的骨架（每一笔的中线和笔顺）来自 Make Me a Hanzi，由 Arphic PL KaitiM GB / UKai 派生，Arphic Public License，许可原文随应用附带。笔画数据随每个版本公开下载：github.com/kejing-dev/BrushTip/releases（strokes-data.zip）。</string>
     <string name="about_schools">四家是照公版碑帖的规律算出来的，不是从碑上逐字描的。运笔是算出来的，不是真人录的。不识别、不打分。</string>
     <string name="about_credits">图标 Material Symbols（Apache-2.0）；字体 Noto Sans、Noto Sans SC（SIL OFL 1.1）；音效 Kenney（CC0）。</string>
-    <string name="license_title">Arphic Public License</string>
+    <string name="license_title">许可原文</string>
     <string name="license_text">许可原文</string>
     <string name="how_to_title">怎么操作</string>
     <string name="how_to_press">点按钮：看着按钮，用空着的那只手捏一下 · 手柄：射线指着，按扳机</string>
