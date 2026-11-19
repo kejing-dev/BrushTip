@@ -17,11 +17,15 @@ object SpatialDataPermission {
     const val SPATIAL_DATA = "com.picovr.permission.SPATIAL_DATA"
     private const val REQUEST_CODE = 0x5D47
 
+    /** Debug `perm deny|grant|real`: stands in for the system's answer (the emulator image does not define the permission). */
+    @Volatile var debugOverride: Boolean? = null
+
     /**
      * True when granted, or when this system does not define the permission at all (older PICO OS images and the
      * emulator without it: nothing to ask for, plane detection works as before).
      */
     fun granted(context: Context?): Boolean {
+        debugOverride?.let { return it }
         if (context == null) return true
         if (!defined(context)) return true
         return context.checkSelfPermission(SPATIAL_DATA) == PackageManager.PERMISSION_GRANTED

@@ -128,6 +128,10 @@ object DebugCommands {
             "mute" -> ev(Ev.SetMuted(on(arg)))
             "volume" -> ev(Ev.SetVolume(when (arg) { "mute" -> null; "mid" -> Volume.MID; "high" -> Volume.HIGH; else -> Volume.LOW }))
             "sub" -> ev(Ev.SettingsSub(arg.firstOrNull()?.takeIf { it in "abcdhls" }))
+            "perm" -> {
+                io.embodit.brushtip.platform.SpatialDataPermission.debugOverride = when (arg) { "deny" -> false; "grant" -> true; else -> null }
+                "perm override=${io.embodit.brushtip.platform.SpatialDataPermission.debugOverride}"
+            }
             "exit" -> ev(Ev.ExitAsk)
             "clear" -> ev(Ev.ClearAsk)
             "yes" -> ev(Ev.ConfirmYes)

@@ -95,6 +95,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|l\|none` | TabBar / settings sub-pages (h = 怎么操作, l = 许可原文, s = 字帖出处) | — |
 | `clear` / `exit` / `yes` / `no` | S14 / S14b and their keys | settings |
 | `hand left\|right` · `lang zh\|en\|system` · `cell mm` · `opacity n` · `advance pinch\|dwell` · `volume mute\|low\|mid\|high` | settings | — |
+| `perm deny\|grant\|real` | stands in for the system's Spatial Data answer (q3-1: `perm deny`, `goto S01`, `start` -> S18; `perm grant` -> the 1 s poll moves on to S02 by itself) | — |
 | `recall` | [叫回面前] (close → level gate → reopen) | — |
 | `freeze [on\|off]` | holds the ghost brush on the current frame (D36 short-lived states) | S09 |
 | `pitch deg\|off` | the level gate reads this pitch | — |
