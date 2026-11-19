@@ -40,6 +40,14 @@ a shot.
   tip (poc2.js), `Paper.kt` alignment + cell grid, `Lessons.kt` sets, classifier corrections, stroke names / mnemonics.
 - `ui/BtController.kt` the 19-state machine (design `states[]`, ids S00..S20), `ui/scene/BtScene.kt` the ECS frame
   loop (player, brush mesh, ink ribbon, overlays, plates, gestures), `ui/components/Pages.kt` every window page.
+- Watch mode (v0.2, folded in from Ink Down): `domain/Performer.kt` + `PerformerPlayer.kt` the 120 Hz stroke timeline and
+  its player, `domain/ink/` the ink canvas and works index, `domain/WatchSession.kt` timeline + player + canvas stepped
+  together (ink-epoch contract, sliced re-deposit, seal, one save request per sheet; also `WatchState` / `WatchCmd` /
+  `WatchFlow`), `domain/WatchViews.kt` the four views as pure maths + `ScrubAxis` + `WatchNumbers`,
+  `ui/scene/WatchScene.kt` (owned by BtScene, stepped from `render`; sheet tiles `InkPaperView`, solid `BrushView`,
+  `assets/models/inkstone.glb` + `brushRest.glb`, scrub collider `watch:grab`), `ui/components/WatchPages.kt` (S21, S22,
+  the Watch plate = third attachment `watchPlate`), strings in `values*/strings_watch.xml`.
+  Mode switch: `Prefs.mode` (WATCH default / WRITE, the one used last); `Ev.OpenIn(item, mode)` is [跟着写 ›] / [看示范].
 - Data: `app/src/main/assets/strokes/glyphs.json` (medians only) built by `tools/build_strokes.py`; licence notes in
   the file's `_conversion` / `_license` fields.
 
@@ -54,7 +62,7 @@ Every command goes through the same events as the window / plate keys. Each line
 
 | command | does | precondition |
 |---|---|---|
-| `goto <S00..S20 \| S07b S07c S09m S10b S13a S13b S13c S13d S14 S14b>` | jump to a state (sub-screens via their own events) | app launched |
+| `goto <S00..S22 \| S07b S07c S09m S10b S13a S13b S13c S13d S14 S14b>` | jump to a state (sub-screens via their own events) | app launched |
 | `start` | S01 [我有纸和笔，开始] → S02 (plane detection on, 5 s to virtual desk) | S01 |
 | `desk [belowEyesM]` | injects a TABLE plane 0.5 m ahead, 0.42 m below the eyes → S03 if in S02 | head ready |
 | `nodesk` | [直接用虚拟桌] → S16 | any |
@@ -70,7 +78,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `deskheight d` / `deskturn deg` / `desktome` | virtual desk adjust / [移到我面前] (head sample) | S16 |
 | `set n` | copybook set row n (0..6, 6 = 我的 / S07b) | S07 |
 | `schools` / `school yan\|liu\|ou\|zhao` | S07c / pick a school | S07 |
-| `item <char\|0..7\|id> [stroke]` | open an item (0..7 = the 8 basic strokes) → S09, optionally at stroke n | frame ready |
+| `item <char\|0..7\|id> [stroke]` | open an item in Write along (0..7 = the 8 basic strokes) → S09, optionally at stroke n | frame ready |
 | `play` `pause` `next` `prev` `stroke n` `replay` | practice controls | S09 |
 | `more on\|off` | S09m | S09 |
 | `speed slow\|normal\|fast` · `outline [on\|off]` · `autoplay [on\|off]` · `mute on\|off` | S09m switches | any |
@@ -88,7 +96,16 @@ Every command goes through the same events as the window / plate keys. Each line
 | `probe [window\|strokePlate\|hintPlate]` | control bounds in panel px (for `adb shell input tap X Y`) | — |
 | `fit [reset]` | overflow summary (`OVERFLOW` lines) | — |
 | `blank` | QA whitespace measure of the current page: `BLANK <page> lang= outer=% band=%` (outer ≤ 25 %, inner band ≤ 20 %); `tools/blank.sh SERIAL OUT.md` measures every page in zh and en | — |
-| `dump` | state, window, brush (phase, s, pressure, tilt, sink), phase durations, ink, plates, planes | — |
+| `dump` | state, window, brush (phase, s, pressure, tilt, sink), phase durations, ink, plates, planes; in Watch also `DUMP watch` (phase, stroke, seg, frame index / total, ink load, ink pixels, tile uploads, worst batch ms, view, first-use timings) | — |
+| `watch [字\|0..7\|id] [yan\|liu\|ou\|zhao]` | the item in Watch mode → S21 (same event as [看示范]; no frame yet = the virtual desk is placed first) | head ready |
+| `write` | [跟着写 ›]: the same item in Write along → S09 | S21 |
+| `wplay` `wpause` `wreplay` `wnext` `wprev` | the Watch plate's transport keys | S21, `WATCH ready` logged |
+| `wspeed 1\|0.5\|0.25` (no value = next) · `wview desk\|top\|side\|close` (no value = next) | the plate's speed / view keys | S21 |
+| `wseek <stroke 1..n> <0..1>` | jumps into that stroke and pauses | S21, ready |
+| `wscrub <stroke 1..n> <0..1>` | the same through scrubBegin / scrubBy / scrubEnd (what a drag on the brush does) | S21, ready |
+| `wseal <0..1>` | jumps into the seal part and pauses (1 = sealed: tick, the sheet is saved) | S21, ready |
+| `curves [on\|off]` · `numbers [on\|off]` | the two S21 switches | S21 |
+| `works` · `worksback` · `work next\|prev\|export\|delete` | S22 and its keys (`work delete` twice = asked, then deleted) | S21 / S22 |
 
 ## Screenshot list (design `states[].qaCapture`)
 
@@ -103,6 +120,8 @@ Path to every state from a fresh install (`pm clear`, launch, wait for S01):
 - Four schools on 十: `school liu`, `item 十 2`, wait ~1.5 s, `freeze on`; repeat for yan / ou / zhao.
 - S09m: `more on`. S10: `done`. S10b: `goto S10b`. S11: `anychar 福`. S12 / S20: `import`, `scale 50`, `importuse`.
 - S13 / S13a-d / 怎么操作: `tab settings`, `sub a` … `sub h`. S14 / S14b: `clear` / `exit`.
+- S21 (Watch): `nodesk`, `continue`, `watch 永` (or S01 [先看看] → S16 `continue`); wait for `WATCH ready` in the log
+  before transport commands. Seal + saved work: `wseal 1`. Views: `wview top|side|close|desk`. S22: `works`.
 - S15: after `confirm`, force-stop and relaunch (anchor restore). S17: real frame + `tracking lost`. S18: `goto S18`.
 
 ## Spatial Data permission (v0.1.2, D58)
@@ -115,4 +134,4 @@ permission (the emulator image so far) counts as granted. Log prefix `PERM`.
 ## Logs
 
 Tag `BrushTip`. Prefixes: `STATE UI ITEM STROKE BRUSH ALIGN ANCHOR PLANE DESK WINDOW GATE FRAME DIAG CMD DUMP TAP DRAG
-SOUND OVERFLOW PERM PROGRESS`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.
+SOUND OVERFLOW PERM PROGRESS WATCH WORKS`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.
