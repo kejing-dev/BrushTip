@@ -1,0 +1,2 @@
+inkstone.glb a dark slate inkstone is grey-black by nature (the texture was recoloured from bright blue to stone); it is not a white model
+brushRest.glb a white porcelain brush rest (笔山): white glaze is the material

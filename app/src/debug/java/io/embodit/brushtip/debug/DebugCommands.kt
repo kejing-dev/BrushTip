@@ -132,6 +132,7 @@ object DebugCommands {
                 io.embodit.brushtip.platform.SpatialDataPermission.debugOverride = when (arg) { "deny" -> false; "grant" -> true; else -> null }
                 "perm override=${io.embodit.brushtip.platform.SpatialDataPermission.debugOverride}"
             }
+            "back" -> { BtController.onBack("debug"); BtController.state.value.line() }
             "exit" -> ev(Ev.ExitAsk)
             "clear" -> ev(Ev.ClearAsk)
             "yes" -> ev(Ev.ConfirmYes)

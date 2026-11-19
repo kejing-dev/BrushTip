@@ -4,6 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -213,7 +217,12 @@ fun BtWindow() {
                 ),
                 current = tab?.id,
                 onSelect = { id -> BtController.onEvent(Ev.GoTab(Tab.values().first { it.id == id })) },
-            ) { WindowContent(state, BtController::onEvent) }
+            ) {
+                // D60 layer 3: BACK / controller B inside the window go to the one back handler, never to a focused key
+                Box(Modifier.fillMaxSize().onPreviewKeyEvent { e -> io.embodit.brushtip.platform.BackKeys.route(e.nativeKeyEvent, "compose:window") }) {
+                    WindowContent(state, BtController::onEvent)
+                }
+            }
         }
     }
 }

@@ -1060,6 +1060,23 @@ object BtController {
         }
     }
 
+    /** D60: BACK / controller B. Goes one step back where there is one, reopens a closed window, never leaves the app. */
+    fun onBack(where: String) {
+        val s = _state.value
+        val act = BackRule.of(s.screen, WindowCtl.open, s.more, s.schoolPicker, s.settingsSub)
+        BtLog.i("BACK $where on ${s.screen.id} windowOpen=${WindowCtl.open} -> $act")
+        when (act) {
+            BackRule.Act.REOPEN -> WindowCtl.reopen("back")
+            BackRule.Act.CLOSE_MORE -> onEvent(Ev.More(false))
+            BackRule.Act.CLOSE_SCHOOLS -> onEvent(Ev.PickSchool(null))
+            BackRule.Act.SETTINGS_UP -> onEvent(Ev.SettingsSub(BackRule.parentOf(s.settingsSub)))
+            BackRule.Act.CANCEL_CONFIRM -> onEvent(Ev.ConfirmCancel)
+            BackRule.Act.WORKS_BACK -> onEvent(Ev.WorksBack)
+            BackRule.Act.TO_COPYBOOK -> go(Screen.COPYBOOK)
+            BackRule.Act.NONE -> Unit
+        }
+    }
+
     fun onPanelCreated() {
         BtLog.i("WINDOW created on ${_state.value.screen.id}")
     }
@@ -1078,6 +1095,25 @@ object BtController {
     const val DESK_BELOW_M = 0.42f
     const val DESK_MIN_CM = 55
     const val DESK_MAX_CM = 90
+}
+
+/** D60: what BACK / controller B does on each page (pure, unit-tested). It never exits and never backgrounds the Stage. */
+object BackRule {
+    enum class Act { REOPEN, CLOSE_MORE, CLOSE_SCHOOLS, SETTINGS_UP, CANCEL_CONFIRM, WORKS_BACK, TO_COPYBOOK, NONE }
+
+    fun of(screen: Screen, windowOpen: Boolean, more: Boolean, schoolPicker: Boolean, settingsSub: Char?): Act = when {
+        !windowOpen -> Act.REOPEN
+        screen == Screen.PRACTICE && more -> Act.CLOSE_MORE
+        screen == Screen.COPYBOOK && schoolPicker -> Act.CLOSE_SCHOOLS
+        screen == Screen.SETTINGS && settingsSub != null -> Act.SETTINGS_UP
+        screen == Screen.CONFIRM -> Act.CANCEL_CONFIRM
+        screen == Screen.WORKS -> Act.WORKS_BACK
+        screen == Screen.ANY_CHAR || screen == Screen.IMPORT -> Act.TO_COPYBOOK
+        else -> Act.NONE
+    }
+
+    /** About sits under 声音和通用; the licence text and the sources under About; the rest under the settings home. */
+    fun parentOf(sub: Char?): Char? = when (sub) { 'd' -> 'c'; 'l', 's' -> 'd'; else -> null }
 }
 
 /** q3-1: the once-a-second look at the permission while S18 is showing (pure, unit-tested). */

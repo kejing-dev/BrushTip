@@ -96,6 +96,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `clear` / `exit` / `yes` / `no` | S14 / S14b and their keys | settings |
 | `hand left\|right` · `lang zh\|en\|system` · `cell mm` · `opacity n` · `advance pinch\|dwell` · `volume mute\|low\|mid\|high` | settings | — |
 | `perm deny\|grant\|real` | stands in for the system's Spatial Data answer (q3-1: `perm deny`, `goto S01`, `start` -> S18; `perm grant` -> the 1 s poll moves on to S02 by itself) | — |
+| `back` | what BACK / controller B does (D60, `BackRule`): one step back, a closed window reopens, never exits; a real key: `adb shell input keyevent 4` / `97` | — |
 | `recall` | [叫回面前] (close → level gate → reopen) | — |
 | `freeze [on\|off]` | holds the ghost brush on the current frame (D36 short-lived states) | S09 |
 | `pitch deg\|off` | the level gate reads this pitch | — |
