@@ -209,6 +209,12 @@ fun BtWindow() {
     CompositionLocalProvider(LocalBtResources provides resources, LocalProbePanel provides "window") {
         BtTheme {
             val tab = state.tab
+            // D60 layer 2: the TabBar is its own window and comes and goes with the page; hook its root when it appears
+            LaunchedEffect(tab, state.screen) {
+                io.embodit.brushtip.platform.BackKeys.sweep("page")
+                kotlinx.coroutines.delay(600)
+                io.embodit.brushtip.platform.BackKeys.sweep("page+600")
+            }
             MainWindow(
                 tabs = if (tab == null) null else listOf(
                     TabItem(Tab.PRACTICE.id, rs(R.string.tab_practice), R.drawable.ic_brush),
