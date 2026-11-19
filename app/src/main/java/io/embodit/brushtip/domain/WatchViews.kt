@@ -176,9 +176,9 @@ class WatchViews {
             while (d < -PI) d += 2 * PI.toFloat()
             val need = Math.toRadians(AVOID_DEG.toDouble()).toFloat()
             if (abs(d) >= need) return dir
-            // in Stage space (x right, z back) a larger atan2 angle is further to the viewer's right; when the
-            // direction is the window's own, go to the writing hand's side
-            val to = w + if (d > 1e-3f || (d >= -1e-3f && rightHand)) need else -need
+            // in Stage space (x right, z back) a larger atan2 angle is further to the viewer's right. Always on to the
+            // writing hand's side: back towards the desk the sheet would end up over the Watch plate
+            val to = w + if (rightHand) need else -need
             return P2(cos(to), sin(to))
         }
 
