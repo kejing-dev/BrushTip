@@ -10,6 +10,9 @@ m() { sleep "${1:-5}"; c blank; }
 "$ADB" -s "$S" install -r app/build/outputs/apk/debug/app-debug.apk | tail -1
 "$ADB" -s "$S" shell pm clear io.embodit.brushtip >/dev/null
 "$ADB" -s "$S" logcat -c
+# stream the app log to a file: a long run overflows the ring buffer (factory lesson 2026-11-05)
+LOG="${OUT%.md}.log"; "$ADB" -s "$S" logcat -v time -s BrushTip:* > "$LOG" 2>/dev/null &
+LP=$!
 for try in 1 2 3; do
   "$ADB" -s "$S" shell am force-stop io.embodit.brushtip
   "$ADB" -s "$S" shell monkey -p io.embodit.brushtip -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
@@ -38,7 +41,8 @@ done
 {
   echo "| 页面 | 语言 | 外沿空白 | 内部最大空带 | 结论 |"
   echo "|---|---|---|---|---|"
-  "$ADB" -s "$S" logcat -d -s BrushTip:* | grep -oE "BLANK [^ ]+ lang=[A-Z]+ outer=[0-9.]+% band=[0-9.]+%" | uniq | \
+  grep -oE "BLANK [^ ]+ lang=[A-Z]+ outer=[0-9.]+% band=[0-9.]+%" "$LOG" | uniq | \
     awk '{split($3,l,"="); split($4,o,"="); split($5,b,"="); ov=o[2]+0; bv=b[2]+0; ok=(ov<=25 && bv<=20)?"✓":"✗"; printf "| %s | %s | %s | %s | %s |\n", $2, l[2], o[2], b[2], ok}'
 } > "$OUT"
+kill $LP 2>/dev/null
 cat "$OUT"
