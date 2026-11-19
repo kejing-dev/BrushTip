@@ -343,6 +343,7 @@ private fun CopybookPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         val scroll = rememberScrollState()
         val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.toPx() }
         androidx.compose.runtime.LaunchedEffect(state.setIndex) { scroll.animateScrollTo(((state.setIndex - 3) * rowPx).toInt().coerceAtLeast(0)) }
+        // gate:allow button-gap rows of one list control (set names), not side-by-side buttons
         Column(Modifier.width(176.dp).fillMaxHeight().verticalScroll(scroll).probe("set_list"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0..MINE_INDEX) {
                 val sel = state.setIndex == i
@@ -371,19 +372,18 @@ private fun SetCells(state: BtUiState, onEvent: (Ev) -> Unit) {
     val items = set.items
     // v0.2: every set has 10-15 items; five 56 dp tiles per row keep the start key on the page
     val dense = items.size > 8
-    val tight = items.size > 10
-    val perRow = if (tight) 6 else if (dense) 5 else if (items.size > 5) 4 else 3
-    val gap = if (tight) 6.dp else if (dense) 8.dp else GAP
+    val perRow = if (dense) 5 else if (items.size > 5) 4 else 3
+    val gap = if (dense) 12.dp else GAP
     Column(Modifier.fillMaxWidth().probe("cells"), verticalArrangement = Arrangement.spacedBy(gap)) {
         items.chunked(perRow).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { item ->
                     val p = state.progress.of(item.id)
                     Column(
-                        Modifier.size(width = if (tight) 48.dp else if (dense) 56.dp else 64.dp, height = if (dense) 64.dp else 72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.OpenItem(item)) }.probe("cell_${item.id}"),
+                        Modifier.size(width = if (dense) 52.dp else 64.dp, height = if (dense) 64.dp else 72.dp).clip(RoundedCornerShape(14.dp)).background(BtColors.CardFill).clickable { onEvent(Ev.OpenItem(item)) }.probe("cell_${item.id}"),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        GlyphCanvas(item, state.school, if (tight) 42.dp else if (dense) 46.dp else 52.dp, BtColors.CardInk)
+                        GlyphCanvas(item, state.school, if (dense) 44.dp else 52.dp, BtColors.CardInk)
                         Spacer(Modifier.height(if (dense) 2.dp else 4.dp))
                         Dot(if (p.practiced) BtColors.Success else if (p.watched) BtColors.CardInkDim else Color.Transparent)
                     }

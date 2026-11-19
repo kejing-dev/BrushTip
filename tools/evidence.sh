@@ -50,7 +50,7 @@ pass() { # one language: every state
   c 'sub none'; sleep 3; c clear; shot "$L-S14-clear-confirm"; c no; sleep 3
   c 'goto S18'; shot "$L-S18-permission"; c 'tab copybook'; sleep 3
 }
-c nodesk; shot S16-virtual-desk
+c look; shot S16-virtual-desk
 c continue; shot S21-after-look 14
 pass zh
 for sc in yan liu ou zhao; do c "school $sc"; sleep 2; c 'item 十 2'; sleep 3; c 'freeze on'; shot "S09-shi-$sc" 7; c 'freeze off'; c "watch 永 $sc"; sleep 10; c 'wview top'; c 'wseal 0'; shot "S21-yong-$sc" 14; c 'wview desk'; done
