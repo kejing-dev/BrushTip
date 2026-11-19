@@ -59,7 +59,7 @@
     <string name="set_yong_slogan">五笔里藏着八种笔法，老师最爱拿它开课</string>
     <string name="set_door_slogan">笔画多了，先看结构再看笔</string>
     <string name="set_mine_slogan">写你想写的字，或者把自己的字帖垫在纸上</string>
-    <string name="practised_n">练过 %1$d 个，共 %2$d 个</string>
+    <string name="practised_n">练过 %1$d / %2$d</string>
     <string name="start_set">开始练</string>
     <string name="any_char">写任意字</string>
     <string name="any_char_sub">名字、课文、春联，打一个字就示范</string>

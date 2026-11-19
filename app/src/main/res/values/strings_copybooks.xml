@@ -30,7 +30,7 @@
     <string name="set_danba_source">Characters chosen from the text of the Danba Stele (Zhao Mengfu, 1316). The stele itself is in the public domain. No rubbing photograph and no font outline is shipped: the outlines are computed from Make Me a Hanzi medians with the school\'s stroke rules.</string>
     <string name="set_sanmen">Three Gates Record · Zhao</string>
     <string name="set_sanmen_slogan">Zhao writing large. Round, open, unhurried.</string>
-    <string name="set_sanmen_source">Characters chosen from the text of the Record of Rebuilding the Three Gates of Xuanmiao Temple (Zhao Mengfu, c. 1302–03). The stele itself is in the public domain. No rubbing photograph and no font outline is shipped: the outlines are computed from Make Me a Hanzi medians with the school\'s stroke rules.</string>
+    <string name="set_sanmen_source">Characters chosen from the text of the Record of Restoring the Three Gates of Xuanmiao Temple (Zhao Mengfu, c. 1302–03). The stele itself is in the public domain. No rubbing photograph and no font outline is shipped: the outlines are computed from Make Me a Hanzi medians with the school\'s stroke rules.</string>
     <string name="school_yan_stele_note">Yan Qinli Bei · the memorial stele Yan Zhenqing wrote for his great-grandfather Yan Qinli (779)</string>
     <string name="school_liu_stele_note">Xuanmi Ta Bei · Liu Gongquan\'s stele for the Pagoda of Profound Mystery, the tomb pagoda of the monk Duanfu (841)</string>
     <string name="school_ou_stele_note">Jiucheng Gong Liquan Ming · Ouyang Xun\'s inscription on the Sweet Spring at Jiucheng Palace (632)</string>
@@ -45,5 +45,5 @@
     <string name="set_xuanmi_full">Xuanmi Ta Bei · Stele of the Pagoda of Profound Mystery (Liu Gongquan, 841)</string>
     <string name="set_jiucheng_full">Jiucheng Gong Liquan Ming · Sweet Spring at Jiucheng Palace (Ouyang Xun, 632)</string>
     <string name="set_danba_full">Danba Bei · Stele for the Imperial Preceptor Danba (Zhao Mengfu, 1316)</string>
-    <string name="set_sanmen_full">Sanmen Ji · Record of Rebuilding the Three Gates of Xuanmiao Temple (Zhao Mengfu, c. 1302–03)</string>
+    <string name="set_sanmen_full">Sanmen Ji · Record of Restoring the Three Gates of Xuanmiao Temple (Zhao Mengfu, c. 1302–03)</string>
 </resources>

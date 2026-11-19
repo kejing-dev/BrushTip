@@ -19,14 +19,15 @@ done
 sleep 20
 for lang in zh en; do
   c "lang $lang"; c 'goto S01'; m 6
-  c nodesk; m; c continue; m; c 'set 1'; m; c 'set 6'; m; c schools; m; c 'school yan'
+  c nodesk; m; c continue; m 12; c 'curves on'; m; c 'curves off'; c 'wseal 1'; m 10; c works; m; c worksback
+  c 'tab copybook'; m; c 'set 1'; m; c 'set 0'; m; c 'set 7'; m; c 'set 8'; m; c 'set 13'; m; c 'set 14'; m; c schools; m; c 'school yan'
   c 'goto S11'; m
   c 'item 一'; m 7; c 'item 永 2'; m 7; c 'item 福'; m 7; c 'item 0'; m 7
   c 'more on'; m; c 'more off'
   c done; m; c 'goto S10b'; m
   c 'anychar 书'; sleep 3; c 'goto S11'; m
   c import; m; c importuse; m
-  c 'tab settings'; m; for sb in a b c d h l; do c "sub $sb"; m; done; c 'sub none'
+  c 'tab settings'; m; for sb in a b c d s h l; do c "sub $sb"; m; done; c 'sub none'
   c clear; m; c no; c exit; m; c no
   c 'goto S15'; m; c 'goto S17'; m; c 'goto S18'; m; c 'goto S16'; m
   c 'goto S03'; m; c 'goto S04'; m; c 'goto S02'; m 3

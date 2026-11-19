@@ -392,9 +392,11 @@ private fun SetCells(state: BtUiState, onEvent: (Ev) -> Unit) {
         }
     }
     val done = items.count { state.progress.of(it.id).practiced }
-    Line(rs(R.string.practised_n, done, items.size), "practised_n", BtType.bodySmall, 1)
-    // v0.2: the start key says which mode the item opens in (the one used last)
-    Key(rs(if (state.mode == io.embodit.brushtip.domain.Mode.WATCH) R.string.start_watch else R.string.start_write), "start_set", KeyKind.PRIMARY, R.drawable.ic_play_arrow, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.StartSet) }
+    // v0.2: the start key says which mode the item opens in (the one used last); the count shares its row so 12-15 cells fit
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Line(rs(R.string.practised_n, done, items.size), "practised_n", BtType.label, 2, modifier = Modifier.width(88.dp))
+        Key(rs(if (state.mode == io.embodit.brushtip.domain.Mode.WATCH) R.string.start_watch else R.string.start_write), "start_set", KeyKind.PRIMARY, R.drawable.ic_play_arrow, modifier = Modifier.weight(1f)) { onEvent(Ev.StartSet) }
+    }
 }
 
 @Composable

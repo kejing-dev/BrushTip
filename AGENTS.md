@@ -1,6 +1,6 @@
 # Brush Tip (笔锋课) · agent notes
 
-PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.1.2.
+PICO OS 6 Full Space app (Stage **Mixed**, passthrough), Spatial SDK BOM 6.1.9, package `io.embodit.brushtip`, v0.2.0.
 A life-size ghost brush writes regular-script strokes on the user's real paper; the user follows with a real brush.
 Design package: `spatial-app-factory/apps/brush-tip/design-package.json` (+ `prd.html`, `sample.html`). The container
 (Full Space · Stage · Mixed) is an architecture decision; do not change it.
@@ -81,7 +81,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `confirm` | [对好了] → S06 → S07 (anchor saved) | S04 / S19 |
 | `continue` | S16 [继续] → S07 (or returnTo) | S16 |
 | `deskheight d` / `deskturn deg` / `desktome` | virtual desk adjust / [移到我面前] (head sample) | S16 |
-| `set n` | copybook set row n (0..6, 6 = 我的 / S07b) | S07 |
+| `set n` | copybook set row n (0..13 = the 14 sets of `Lessons.SETS`, 8..13 the stele sets which also switch the school; 14 = 我的 / S07b) | S07 |
 | `schools` / `school yan\|liu\|ou\|zhao` | S07c / pick a school | S07 |
 | `item <char\|0..7\|id> [stroke]` | open an item in Write along (0..7 = the 8 basic strokes) → S09, optionally at stroke n | frame ready |
 | `play` `pause` `next` `prev` `stroke n` `replay` | practice controls | S09 |
@@ -92,7 +92,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `anychar <字>` / `today` | S11 → S09 | frame ready |
 | `import` / `scale d` / `grid on\|off` / `importuse` | S12 with a sample page → S20 | frame ready |
 | `tracking lost\|ok` | S17 tracking lost / recovered | real paper frame |
-| `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|l\|none` | TabBar / settings sub-pages (h = 怎么操作, l = 许可原文) | — |
+| `tab practice\|copybook\|settings` · `sub a\|b\|c\|d\|h\|l\|none` | TabBar / settings sub-pages (h = 怎么操作, l = 许可原文, s = 字帖出处) | — |
 | `clear` / `exit` / `yes` / `no` | S14 / S14b and their keys | settings |
 | `hand left\|right` · `lang zh\|en\|system` · `cell mm` · `opacity n` · `advance pinch\|dwell` · `volume mute\|low\|mid\|high` | settings | — |
 | `recall` | [叫回面前] (close → level gate → reopen) | — |
@@ -140,3 +140,16 @@ permission (the emulator image so far) counts as granted. Log prefix `PERM`.
 
 Tag `BrushTip`. Prefixes: `STATE UI ITEM STROKE BRUSH ALIGN ANCHOR PLANE DESK WINDOW GATE FRAME DIAG CMD DUMP TAP DRAG
 SOUND OVERFLOW PERM PROGRESS WATCH WORKS`. `DIAG t=1s/3s/5s` lines give the window, paper and plates' world positions relative to the head.
+
+## v0.2.0 notes
+
+- Schools: `School.st` (`Structure`) is each school's own 结体, applied after the strokes are cut and classified, so
+  stroke kinds never change with it. `tools/styles_compare.py` + the `StylesCompareExport` test draw the side-by-side
+  sheet (`BRUSHTIP_STYLES_OUT=x.json ./gradlew testDebugUnitTest --tests '*StylesCompareExport*'`, then
+  `python tools/styles_compare.py x.json out.png`; needs Pillow).
+- Pinyin + meanings: `Content.dict` (`domain/CharInfo.kt`), assets `dict/chars.json` (Make Me a Hanzi dictionary.txt,
+  LGPL 3+, built by `tools/build_dict.py`) and `dict/lesson-gloss.json` (own words). `charLine()` in Pages.kt.
+- Language: the key in the settings home title row (`lang_switch`) flips zh / en; `lang zh|en|system` in the debug bus.
+- Permission page (S18): `PermPoll` looks once a second while the page shows (no ON_RESUME in Full / Shared Space).
+- `tools/evidence.sh SERIAL` takes the whole screenshot list in zh and en into `apps/brush-tip/build/v020`;
+  `tools/blank.sh SERIAL OUT.md` measures the whitespace of every page.
