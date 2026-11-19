@@ -65,30 +65,84 @@ data class Item(val id: String, val ch: String, val strokeOf: Int? = null) {
     }
 }
 
-/** One copybook set (design `content.sets`). Names / slogans are string resources `set_<id>` / `set_<id>_slogan`. */
-data class LessonSet(val id: String, val items: List<Item>, val defaultSpeed: Speed = Speed.NORMAL)
+/**
+ * One copybook set. Names, slogans and source lines are string resources `set_<id>`, `set_<id>_slogan` and
+ * `set_<id>_source`. [school] ties a classic-stele set to the school whose rules draw it ("yan" / "liu" / "ou" /
+ * "zhao", see [School.byId]); null for the general sets, which follow whatever school the learner picked.
+ */
+data class LessonSet(val id: String, val items: List<Item>, val defaultSpeed: Speed = Speed.NORMAL, val school: String? = null)
 
 object Lessons {
+    /**
+     * Single strokes taken out of real characters: the eight of v0.1 (横 竖 撇 捺 点 提 竖钩 横折), then the compound
+     * ones (横撇 横钩 横折钩 竖提 竖弯钩 斜钩 卧钩). The index is the stroke's place in the source character's order.
+     */
     val BASICS = LessonSet(
         "basics",
         listOf(
             Item.stroke(0, "一", 0), Item.stroke(1, "十", 1), Item.stroke(2, "人", 0), Item.stroke(3, "人", 1),
             Item.stroke(4, "主", 0), Item.stroke(5, "地", 2), Item.stroke(6, "小", 0), Item.stroke(7, "口", 1),
+            Item.stroke(8, "又", 0), Item.stroke(9, "安", 2), Item.stroke(10, "月", 1), Item.stroke(11, "长", 2),
+            Item.stroke(12, "儿", 1), Item.stroke(13, "代", 3), Item.stroke(14, "心", 1),
         ),
         Speed.SLOW,
     )
 
-    val SETS: List<LessonSet> = listOf(
-        BASICS,
-        LessonSet("count", "一二三十工".map { Item.char(it.toString()) }),
-        LessonSet("people", "人大天口中".map { Item.char(it.toString()) }),
-        LessonSet("nature", "山水日月木".map { Item.char(it.toString()) }),
-        LessonSet("yong", "永小心火文".map { Item.char(it.toString()) }),
-        LessonSet("door", "春安和乐福".map { Item.char(it.toString()) }),
+    /** The proper names of the [BASICS] strokes, in the set's order (the segment names would say 捺钩 for 斜钩 and 卧钩). */
+    private val BASIC_NAMES: List<Pair<String, String>> = listOf(
+        "横" to "horizontal", "竖" to "vertical", "撇" to "sweep left", "捺" to "sweep right",
+        "点" to "dot", "提" to "rise", "竖钩" to "vertical hook", "横折" to "horizontal turn",
+        "横撇" to "horizontal, sweep left", "横钩" to "horizontal hook", "横折钩" to "horizontal turn hook", "竖提" to "vertical, rise",
+        "竖弯钩" to "vertical bend hook", "斜钩" to "slanted hook", "卧钩" to "lying hook",
     )
 
-    /** All 33 built-in items in order (8 strokes + 25 characters, the six sets of design `content.sets`). */
+    /** "斜钩" / "slanted hook" for an item of [BASICS], null for anything else. */
+    fun basicStrokeName(item: Item, zh: Boolean): String? {
+        val i = BASICS.items.indexOfFirst { it.id == item.id }
+        return BASIC_NAMES.getOrNull(i)?.let { if (zh) it.first else it.second }
+    }
+
+    private fun chars(id: String, text: String, school: String? = null) = LessonSet(id, text.map { Item.char(it.toString()) }, school = school)
+
+    /** The general sets, easy to hard. A character appears in one set only, so item ids are unique across [ALL]. */
+    val GENERAL: List<LessonSet> = listOf(
+        BASICS,
+        chars("count", "一二三十工土王干上正"),
+        chars("people", "人大天口中手太夫合史"),
+        chars("nature", "山水日月木石田禾竹雨"),
+        chars("yong", "永小心火文才示衣求冰"),
+        chars("daily", "了不我你他也好在的是"),
+        chars("door", "春安和乐福吉平喜祥家"),
+        // 千字文: 天地玄黄 宇宙洪荒 日月盈昃 辰宿列张 寒来暑往 秋收冬藏 (the characters not used by another set)
+        chars("thousand", "宇宙洪荒辰宿列寒来秋收冬"),
+    )
+
+    /**
+     * Classic steles: characters that occur in the stele's own text and are written the same in simplified and
+     * traditional Chinese, each set drawn with its school's rules. No rubbing and no font outline is shipped; the
+     * outlines are computed from the Make Me a Hanzi medians like everything else.
+     */
+    val STELES: List<LessonSet> = listOf(
+        // 颜真卿《多宝塔碑》 752: 大唐西京千福寺多宝佛塔感应碑文 … 妙法莲华诸佛之秘藏也
+        chars("duobao", "千多寺西京佛法妙唐塔感", "yan"),
+        // 颜真卿《颜勤礼碑》 779: 唐故秘书省著作郎夔州都督府长史上护军颜君神道碑 … 君讳勤礼字敬
+        chars("qinli", "作君州字故省府神都道著", "yan"),
+        // 柳公权《玄秘塔碑》 841: 唐故左街僧录内供奉三教谈论引驾大德安国寺上座赐紫大达法师玄秘塔碑铭并序
+        chars("xuanmi", "左玄引序奉供座秘街紫德", "liu"),
+        // 欧阳询《九成宫醴泉铭》 632: 维贞观六年孟夏之月皇帝避暑乎九成之宫 … 高阁周建
+        chars("jiucheng", "之九六成年泉夏皇帝高暑", "ou"),
+        // 赵孟頫《胆巴碑》 1316: 大元敕赐龙兴寺大觉普慈广照无上帝师之碑 … 皇帝即位之元年有诏 … 敕臣孟頫为文并书刻石
+        chars("danba", "元臣有位名言定刻普照慈碑", "zhao"),
+        // 赵孟頫《玄妙观重修三门记》 c. 1302-03: 天地阖辟运乎鸿枢而乾坤为之户日月出入经乎黄道而卯酉为之门 … 外则周垣之联属灵星之横陈
+        chars("sanmen", "入出而乎外地坤卯酉星乾象", "zhao"),
+    )
+
+    val SETS: List<LessonSet> = GENERAL + STELES
+
+    /** All built-in items in order: the single strokes of [BASICS], then every set's characters (ids are unique). */
     val ALL: List<Item> = SETS.flatMap { it.items }
+
+    fun byId(id: String): LessonSet? = SETS.firstOrNull { it.id == id }
 
     fun setOf(item: Item): LessonSet? = SETS.firstOrNull { s -> s.items.any { it.id == item.id } }
 
@@ -123,7 +177,8 @@ object Lessons {
 
     /**
      * Human corrections of the segment classifier (design `content.source` "人工校正字段", tools/strokes-review.md):
-     * char -> stroke index -> kinds, checked by StrokeKindsTest for all 33 items in all four schools.
+     * char -> stroke index -> kinds, checked stroke by stroke by StrokeKindsTest for the 33 items of v0.1 in all four schools; the items added in
+     * v0.2 are listed in tools/strokes-review.md as the classifier labels them.
      */
     val OVERRIDES: Map<String, Map<Int, String>> = mapOf(
         "主" to mapOf(0 to "D"),
@@ -133,10 +188,99 @@ object Lessons {
         "心" to mapOf(0 to "D", 1 to "NK", 3 to "D"),
         "火" to mapOf(3 to "D"),
         "春" to mapOf(4 to "N"),
-        "安" to mapOf(1 to "D", 3 to "PD"),
+        "安" to mapOf(1 to "D", 2 to "HK", 3 to "PD"),
         "和" to mapOf(6 to "HV"),
         "乐" to mapOf(3 to "D", 4 to "D"),
         "福" to mapOf(5 to "V", 6 to "HV"),
+        // v0.2: the strokes where the bare classifier and the hand labels (StrokeKindsTest.expectedV2) disagree in some school
+        "儿" to mapOf(1 to "NK"),
+        "代" to mapOf(3 to "NK"),
+        "土" to mapOf(1 to "V"),
+        "上" to mapOf(0 to "V", 1 to "H"),
+        "合" to mapOf(4 to "HV"),
+        "史" to mapOf(1 to "HV", 4 to "N"),
+        "石" to mapOf(3 to "HV"),
+        "禾" to mapOf(0 to "P"),
+        "雨" to mapOf(6 to "D"),
+        "示" to mapOf(3 to "P", 4 to "D"),
+        "衣" to mapOf(4 to "P"),
+        "了" to mapOf(0 to "HP"),
+        "不" to mapOf(3 to "D"),
+        "我" to mapOf(3 to "T", 4 to "NK"),
+        "你" to mapOf(3 to "HK", 5 to "P", 6 to "D"),
+        "他" to mapOf(2 to "HVK", 4 to "VHK"),
+        "也" to mapOf(0 to "HVK", 2 to "VHK"),
+        "好" to mapOf(0 to "PD"),
+        "的" to mapOf(4 to "H"),
+        "是" to mapOf(3 to "H", 8 to "N"),
+        "吉" to mapOf(4 to "HV"),
+        "平" to mapOf(2 to "P"),
+        "喜" to mapOf(3 to "V", 4 to "HV", 7 to "P", 10 to "HV"),
+        "祥" to mapOf(5 to "P"),
+        "家" to mapOf(1 to "D", 8 to "P"),
+        "宇" to mapOf(1 to "D"),
+        "宙" to mapOf(1 to "D"),
+        "洪" to mapOf(8 to "D"),
+        "荒" to mapOf(2 to "V", 8 to "VHK"),
+        "辰" to mapOf(5 to "P"),
+        "宿" to mapOf(1 to "D", 6 to "P", 8 to "HV"),
+        "寒" to mapOf(1 to "D", 9 to "N", 11 to "D"),
+        "来" to mapOf(2 to "P"),
+        "秋" to mapOf(6 to "P"),
+        "收" to mapOf(0 to "VT", 2 to "P", 3 to "H"),
+        "冬" to mapOf(2 to "N", 3 to "D", 4 to "D"),
+        "西" to mapOf(2 to "HV", 3 to "P"),
+        "京" to mapOf(3 to "HV", 6 to "D", 7 to "D"),
+        "佛" to mapOf(2 to "HV", 3 to "H", 4 to "VHVK", 5 to "P"),
+        "法" to mapOf(7 to "D"),
+        "妙" to mapOf(0 to "PD", 4 to "D", 5 to "D"),
+        "唐" to mapOf(3 to "HV", 8 to "HV"),
+        "塔" to mapOf(7 to "N", 10 to "HV"),
+        "感" to mapOf(3 to "V", 4 to "HV", 5 to "H", 10 to "NK"),
+        "君" to mapOf(5 to "HV"),
+        "字" to mapOf(1 to "D", 3 to "HP"),
+        "故" to mapOf(3 to "HV", 5 to "P", 6 to "H"),
+        "省" to mapOf(2 to "D", 5 to "HV"),
+        "都" to mapOf(6 to "H", 8 to "HPVK"),
+        "道" to mapOf(1 to "P", 3 to "P", 5 to "HV", 11 to "N"),
+        "著" to mapOf(2 to "V", 8 to "HV"),
+        "玄" to mapOf(4 to "D"),
+        "引" to mapOf(0 to "HV", 2 to "VHVK"),
+        "序" to mapOf(3 to "HP"),
+        "供" to mapOf(7 to "D"),
+        "秘" to mapOf(5 to "D"),
+        "街" to mapOf(8 to "T", 9 to "H"),
+        "紫" to mapOf(1 to "H", 2 to "V", 3 to "T", 4 to "P", 5 to "VHK", 11 to "D"),
+        "德" to mapOf(5 to "V", 6 to "HV", 7 to "V", 8 to "V", 11 to "D", 12 to "NK"),
+        "之" to mapOf(2 to "N"),
+        "六" to mapOf(3 to "D"),
+        "成" to mapOf(2 to "HVK", 3 to "NK"),
+        "泉" to mapOf(0 to "P", 2 to "HV", 4 to "H", 7 to "P"),
+        "夏" to mapOf(1 to "P", 3 to "HV", 9 to "N"),
+        "皇" to mapOf(0 to "P"),
+        "帝" to mapOf(3 to "P", 4 to "D"),
+        "高" to mapOf(2 to "V", 3 to "HV", 7 to "V"),
+        "暑" to mapOf(9 to "HV"),
+        "元" to mapOf(3 to "VHK"),
+        "臣" to mapOf(1 to "V", 2 to "HV", 4 to "V"),
+        "名" to mapOf(4 to "HV"),
+        "言" to mapOf(5 to "HV"),
+        "定" to mapOf(1 to "D", 7 to "N"),
+        "刻" to mapOf(5 to "D"),
+        "普" to mapOf(1 to "P", 6 to "P", 9 to "HV"),
+        "照" to mapOf(2 to "H", 3 to "H", 6 to "V", 7 to "HV", 9 to "D", 12 to "D"),
+        "慈" to mapOf(1 to "P", 9 to "D", 10 to "NK"),
+        "碑" to mapOf(4 to "H", 5 to "P"),
+        "出" to mapOf(2 to "V"),
+        "而" to mapOf(1 to "P"),
+        "乎" to mapOf(2 to "P"),
+        "外" to mapOf(4 to "D"),
+        "地" to mapOf(0 to "H", 3 to "HVK", 5 to "VHK"),
+        "坤" to mapOf(2 to "T"),
+        "卯" to mapOf(0 to "P", 1 to "VT"),
+        "酉" to mapOf(3 to "P"),
+        "乾" to mapOf(4 to "H", 5 to "H", 9 to "H"),
+        "象" to mapOf(0 to "P", 2 to "V", 3 to "HV", 9 to "P", 10 to "N"),
     )
 
     /** The corrections for an item: a single stroke taken out of a character keeps its character's correction. */
