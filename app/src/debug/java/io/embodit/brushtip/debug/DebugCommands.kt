@@ -63,6 +63,7 @@ object DebugCommands {
             "tab" -> ev(Ev.GoTab(Tab.values().firstOrNull { it.id == arg } ?: Tab.PRACTICE))
             "desk" -> desk(parts.getOrNull(0)?.toFloatOrNull())
             "nodesk" -> ev(Ev.UseVirtual)
+            "look" -> ev(Ev.TryVirtual)
             "havereal" -> ev(Ev.HaveRealPaper)
             "start" -> ev(Ev.Start)
             "drop" -> drop()

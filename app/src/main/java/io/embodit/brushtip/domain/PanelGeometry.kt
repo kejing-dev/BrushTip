@@ -60,20 +60,18 @@ object PlatePlacement {
     }
 
     /**
-     * The Watch plate (v0.2, ink-brush design `edgeCard`): in front of the 240 mm sheet's near edge, on the writing
-     * hand's side; the brush, the inkstone (far right) and the rest (far edge) never come between it and the eyes.
+     * The Watch plate (v0.2, ink-brush design `edgeCard`): beside the 240 mm sheet on the side away from the writing
+     * hand, level with the sheet's middle. The inkstone is on the hand's side, the rest along the far edge, the brush
+     * over the sheet, and the raised views go to the hand's side: nothing comes between the plate and the eyes, and
+     * the plate never covers the sheet, whatever the desk height.
      */
-    fun watchPlate(hand: Hand, plateHmm: Float): Pair<Mm, Float> {
+    fun watchPlate(hand: Hand, plateWmm: Float, plateHmm: Float): Pair<Mm, Float> {
         val sign = if (hand == Hand.RIGHT) 1f else -1f
-        val depth = plateHmm * sin(Math.toRadians(TILT_DEG.toDouble())).toFloat()
-        return Mm(sign * WATCH_X_MM, -(WATCH_SHEET_HALF_MM + WATCH_GAP_MM + depth / 2)) to (LOWER_EDGE_MM + plateHmm / 2 * cos(Math.toRadians(TILT_DEG.toDouble())).toFloat())
+        return Mm(-sign * (WATCH_SHEET_HALF_MM + GAP_MM + plateWmm / 2), WATCH_AWAY_MM) to (LOWER_EDGE_MM + plateHmm / 2 * cos(Math.toRadians(TILT_DEG.toDouble())).toFloat())
     }
 
-    const val WATCH_X_MM = 60f
     const val WATCH_SHEET_HALF_MM = 120f
-
-    /** 80 mm clear of the sheet: the eye's line to the sheet's near edge passes over the plate's top. */
-    const val WATCH_GAP_MM = 80f
+    const val WATCH_AWAY_MM = 20f
 
     /** The hint plate during the alignment: the middle of the far edge, same height and tilt. */
     fun hintPlate(f: PaperFrame, plateHmm: Float): Pair<Mm, Float> {

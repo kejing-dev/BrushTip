@@ -18,6 +18,15 @@ class WatchViewsTest {
     private val halfW = 0.42f
     private val halfH = 0.36f
 
+    private fun anchor(): Vec3 = WatchViews.aside(base, eye, null).let { Vec3(it.x * 0.66f, 0.9f, it.z * 0.66f) }
+
+    /** The Watch plate beside the sheet (right hand: on the left), as corners in Stage metres. */
+    private fun plate(): List<Vec3> {
+        val (mm, up) = PlatePlacement.watchPlate(Hand.RIGHT, 280f, 76f)
+        val c = Vec3(base.center.x + mm.x / 1000f, base.center.y + up / 1000f, base.center.z - mm.y / 1000f)
+        return listOf(-0.14f, 0.14f).flatMap { dx -> listOf(-0.035f, 0.035f).map { dy -> Vec3(c.x + dx, c.y + dy, c.z) } }
+    }
+
     private fun settle(v: WatchViews, view: WatchView, tip: P2 = centre, windowDir: P2? = window): ViewPose {
         var p = v.step(view, base, eye, windowDir, tip, 0.0)
         repeat(120) { p = v.step(view, base, eye, windowDir, tip, 1.0 / 90) }
@@ -28,8 +37,11 @@ class WatchViewsTest {
     private fun probes(tip: P2? = null): List<Vec3> {
         val out = ArrayList<Vec3>()
         for (x in listOf(-0.12f, 0.12f)) for (z in listOf(-0.12f, 0.12f)) out += Vec3(x, 0f, z)
-        out += Vec3(0.215f, 0.03f, -0.095f) // inkstone
-        out += Vec3(-0.055f, 0.055f, -0.165f) // rest with the brush lying on it
+        // the close-up hides the props (2.5x would make them furniture)
+        if (tip == null) {
+            out += Vec3(0.215f, 0.03f, -0.095f) // inkstone
+            out += Vec3(-0.055f, 0.055f, -0.165f) // rest with the brush lying on it
+        }
         // the shaft leans up to 18 degrees: 2..8 cm off the tip at its top. The close-up holds the tip, so the brush is there
         val tips = if (tip != null) listOf(tip) else listOf(-0.08f, 0f, 0.08f).flatMap { x -> listOf(-0.08f, 0f, 0.08f).map { z -> P2(x, z) } }
         for (t in tips) for (h in listOf(0.1f, 0.2f, 0.27f)) for (lean in listOf(P2(0.02f, 0.03f), P2(0.08f, 0f), P2(-0.08f, 0f))) out += Vec3(t.x + lean.x * h / 0.27f, h, t.z + lean.z * h / 0.27f)
@@ -67,7 +79,11 @@ class WatchViewsTest {
         // still flat, turned 90 degrees about the vertical: its left edge towards the user, the inkstone side away
         assertTrue(p.rotation.rotate(Vec3.UP).distanceTo(Vec3.UP) < 1e-4f)
         val x = p.rotation.rotate(Vec3.RIGHT)
-        assertTrue("local x $x", x.distanceTo(Vec3(0f, 0f, -1f)) < 1e-3f)
+        val dir = WatchViews.aside(base, eye, null)
+        assertTrue("local x $x", x.distanceTo(Vec3(dir.x, 0f, dir.z)) < 1e-3f)
+        // to the right-hander's right of the desk, 38 degrees: the plate on the left of the desk stays in view
+        assertTrue(dir.x > 0.5f && dir.z < 0f)
+        assertTrue(WatchViews.aside(base, eye, null, rightHand = false).x < -0.5f)
         val below = WatchViews.belowDeg(eye, p.position)
         assertTrue("eye $below deg above the paper", below in 8f..16f)
         // the inkstone is behind the sheet, never between the eyes and its centre
@@ -82,7 +98,7 @@ class WatchViewsTest {
         assertEquals(2.5f, p.scale, 1e-4f)
         // the tip sits on the anchor point: 0.66 m ahead, 0.30 m below the eye
         val at = p.toWorld(Vec3(tip.x, 0f, tip.z))
-        assertTrue("tip at $at", at.distanceTo(Vec3(0f, 0.9f, -0.66f)) < 1e-3f)
+        assertTrue("tip at $at", at.distanceTo(anchor()) < 1e-3f)
         // 2.5x: 1 cm on the sheet is 2.5 cm in the room
         assertEquals(0.025f, p.toWorld(Vec3(0.01f, 0f, 0f)).distanceTo(p.toWorld(Vec3.ZERO)), 1e-4f)
     }
@@ -107,7 +123,7 @@ class WatchViewsTest {
             prev = q
         }
         assertTrue(moved)
-        val anchor = Vec3(0f, 0.9f, -0.66f)
+        val anchor = anchor()
         val off = prev.toWorld(Vec3(far.x, 0f, far.z)).distanceTo(anchor)
         assertTrue("tip $off m from the anchor", off in 0.07f..0.09f)
         // the same at 10 fps: still under the limit
@@ -161,6 +177,15 @@ class WatchViewsTest {
                     val wp = p.toWorld(q)
                     assertFalse("$id $q covers the window at $wp", WatchViews.coversWindow(eye, windowDir, 1.75f, halfW, halfH, wp))
                 }
+                // the plate stays reachable: no part of the raised sheet lies on the line from the eye to it
+                if (view != WatchView.DESK) for (pc in plate()) {
+                    val d = (pc - eye)
+                    for (k in 1..19) {
+                        val q = eye + d * (k / 20f)
+                        val l = p.rotation.conjugate().rotate(q - p.position) / p.scale
+                        assertFalse("$id the sheet hides the plate at $l", kotlin.math.abs(l.y) < 0.01f && kotlin.math.abs(l.x) < 0.12f && kotlin.math.abs(l.z) < 0.12f)
+                    }
+                }
                 for (q in probes(tip.takeIf { view == WatchView.CLOSE })) assertTrue("$id $q is ${p.toWorld(q).distanceTo(eye)} m from the eye", p.toWorld(q).distanceTo(eye) >= 0.3f)
             }
         }
@@ -168,15 +193,16 @@ class WatchViewsTest {
 
     @Test
     fun aViewOffToTheSideIsNotMovedAgain() {
-        // the desk already 45 degrees off the window: SIDE and CLOSE stay on the line to the desk
+        // a direction already 45 degrees off the window stays
         val dir = P2(0f, -1f)
         val w = P2(0.7071f, -0.7071f)
         assertEquals(dir, WatchViews.clearOfWindow(dir, w))
         val pushed = WatchViews.clearOfWindow(dir, dir)
         val deg = Math.toDegrees(kotlin.math.acos(pushed.dot(dir).toDouble()))
         assertEquals(WatchViews.AVOID_DEG.toDouble(), deg, 0.01)
-        // to the viewer's left when the desk is straight under the window
-        assertTrue(pushed.x < 0f)
+        // straight under the window: to the writing hand's side
+        assertTrue(pushed.x > 0f)
+        assertTrue(WatchViews.clearOfWindow(dir, dir, rightHand = false).x < 0f)
         assertTrue(abs(pushed.length - 1f) < 1e-5f)
     }
 

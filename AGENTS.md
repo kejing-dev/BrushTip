@@ -66,6 +66,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `start` | S01 [我有纸和笔，开始] → S02 (plane detection on, 5 s to virtual desk) | S01 |
 | `desk [belowEyesM]` | injects a TABLE plane 0.5 m ahead, 0.42 m below the eyes → S03 if in S02 | head ready |
 | `nodesk` | [直接用虚拟桌] → S16 | any |
+| `look` | S01 [先看看（虚拟纸）] → S16; `continue` then opens Watch on 永 (S21) | S01 |
 | `havereal` | 设置·纸 [我有真纸] (same event as the key) → S02 / S03, or S18 without Spatial Data | settings paper |
 | `drop` | the drop tap 0.45 m ahead on the desk → S04 | S03 + `desk` |
 | `preset a4\|28\|34\|custom` | paper size chip | S03 / S04 |

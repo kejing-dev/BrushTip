@@ -87,6 +87,8 @@ internal class WatchScene(
     private var numbers: PaperQuad? = null
     private var labels: List<P2> = emptyList()
     private var grab: Entity? = null
+    private var stoneHolder: Entity? = null
+    private var restHolder: Entity? = null
     private var job: Job? = null
     private var hand = Hand.RIGHT
 
@@ -100,6 +102,7 @@ internal class WatchScene(
     private var lastProgress: WatchProgress? = null
     private var curveStroke = -1
     private var fractionAtMs = 0L
+    private var clockMs = 0L
 
     private class ScrubDrag(val axis: ScrubAxis, val startPx: Offset3D?) {
         var total = Vec3.ZERO
@@ -145,7 +148,11 @@ internal class WatchScene(
                 BtLog.i("WATCH cmd ${c.javaClass.simpleName} -> head=${se.player.head} playing=${se.player.playing}")
             }
             se.player.speed = s.watch.speed
-            if (!frozen) se.advance(dt)
+            // the play head follows the wall clock, not the scene's dt (which is capped at 0.1 s): at 10 fps and below
+            // the timeline keeps its speed; the player itself passes at most 0.25 s a call and catches up to 1 s
+            val wall = if (clockMs == 0L) dt else ((now - clockMs) / 1000.0).coerceIn(0.0, 1.0)
+            clockMs = now
+            if (!frozen) se.advance(wall)
             // every newly passed frame goes into the canvas once; after a backward move the re-deposit runs in slices
             val t0 = System.nanoTime()
             var left = se.deposit(WatchSession.SLICE)
@@ -180,10 +187,14 @@ internal class WatchScene(
             } else null
             BtLog.i("WATCH view=${s.watch.view.id} eye=${BtLog.pos(viewEye)} windowDir=${windowDir?.let { BtLog.f("%.2f,%.2f", it.x, it.z) }}")
         }
-        val p = views.step(s.watch.view, SheetBase.of(f, SHEET_UP_MM), viewEye, windowDir, tip, dt)
+        val p = views.step(s.watch.view, SheetBase.of(f, SHEET_UP_MM), viewEye, windowDir, tip, dt, hand == Hand.RIGHT)
         r.setLocal(position = p.position, rotation = p.rotation, scale = Vec3(p.scale, p.scale, p.scale))
         r.on(true)
         inkView?.update(now / 1000.0)
+        // the close-up is 2.5x: the props would be furniture. Only the inkstone comes back while the brush dips
+        val close = s.watch.view == WatchView.CLOSE
+        restHolder?.on(!close)
+        stoneHolder?.on(!close || se?.player?.phase == io.embodit.brushtip.domain.PerformerPlayer.Phase.DIP)
         numbers?.let { q ->
             if (s.watch.numbers && se != null && labels.isNotEmpty()) {
                 val cur = if (se.player.done) -1 else se.player.currentStroke
@@ -252,6 +263,7 @@ internal class WatchScene(
         viewFor = null
         viewEye = null
         shownFrame = -1
+        clockMs = 0L
         lastProgress = null
         curveStroke = -1
         propsLoaded = 0
@@ -366,6 +378,7 @@ internal class WatchScene(
             opaque(model)
             holder.setLocal(position = at)
             r.addChild(holder)
+            if (c === stone) stoneHolder = holder else restHolder = holder
             propsLoaded++
             BtLog.i("WATCH model ${c.file} loaded in ${SystemClock.elapsedRealtime() - a} ms at ${BtLog.pos(at)}")
             delay(16)
@@ -397,6 +410,8 @@ internal class WatchScene(
         numbers = null
         paper = null
         grab = null
+        stoneHolder = null
+        restHolder = null
         root = null
         own = null
         session = null
@@ -483,10 +498,11 @@ internal class WatchScene(
         val p = se.player
         val iv = inkView
         val vp = views.pose
+        fun n(v: Float, d: Int = 2) = String.format(java.util.Locale.US, "%.${d}f", v)
         return listOf(
-            BtLog.f("DUMP watch key=%s phase=%s stroke=%d/%d seg=%s frame=%d/%d playing=%s speed=%.2f scrubbing=%s done=%s sealed=%s pending=%d", key, p.phase, p.currentStroke + 1, se.timeline.strokes.size, se.timeline.segAt(p.currentIndex).id, p.head, se.timeline.size, p.playing, p.speed, p.scrubbing, p.done, se.sealed, se.pending),
-            BtLog.f("DUMP watch ink load=%.2f inkPx=%d sealPx=%d stamps=%d uploads=%d worstBatch=%.1fms worstDeposit=%.1fms tilesReady=%s saves=%d", se.canvas.inkLoad, se.canvas.inkPixelCount(), se.canvas.sealPixelCount(), se.canvas.stampCount, iv?.uploads ?: 0, iv?.worstBatchMs ?: 0f, iv?.ready, se.saveRequests),
-            BtLog.f("DUMP watch view=%s t=%.2f root=%s scale=%.2f tip=(%.1f, %.1f) h=%.1f p=%.2f lean=%.0f props=%d/2", views.view.id, views.progress, BtLog.pos(vp?.position), vp?.scale ?: 1f, frame.x, frame.z, frame.h, frame.p, frame.lean, propsLoaded),
+            "DUMP watch key=$key phase=${p.phase} stroke=${p.currentStroke + 1}/${se.timeline.strokes.size} seg=${se.timeline.segAt(p.currentIndex).id} frame=${p.head}/${se.timeline.size} playing=${p.playing} speed=${p.speed} scrubbing=${p.scrubbing} done=${p.done} sealed=${se.sealed} pending=${se.pending}",
+            "DUMP watch ink load=${n(se.canvas.inkLoad)} inkPx=${se.canvas.inkPixelCount()} sealPx=${se.canvas.sealPixelCount()} stamps=${se.canvas.stampCount} uploads=${iv?.uploads ?: 0} worstBatch=${n(iv?.worstBatchMs ?: 0f, 1)}ms worstDeposit=${n(worstDepositMs, 1)}ms tilesReady=${iv?.ready} saves=${se.saveRequests}",
+            "DUMP watch view=${views.view.id} t=${n(views.progress)} root=${BtLog.pos(vp?.position)} scale=${n(vp?.scale ?: 1f)} tip=(${n(frame.x, 1)}, ${n(frame.z, 1)}) h=${n(frame.h, 1)} p=${n(frame.p)} lean=${n(frame.lean, 0)} props=$propsLoaded/2",
             "DUMP watch firstUse timeline=${timelineMs}ms canvas=${canvasMs}ms entities=${buildMs}ms ready=${readyMs}ms props=${propsMs}ms sheets=$sheets",
         )
     }

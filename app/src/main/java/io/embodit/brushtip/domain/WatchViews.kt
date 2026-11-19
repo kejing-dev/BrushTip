@@ -59,8 +59,9 @@ data class SheetBase(val center: Vec3, val right: Vec3, val away: Vec3) {
  *   [CLOSE_BELOW_M] below the eye; the sheet only follows once the tip has left a dead zone of [CLOSE_DEAD_M], with
  *   smoothing and a speed limit of [CLOSE_MAX_SPEED] m/s.
  *
- * SIDE and CLOSE raise a standing brush to eye level, so they are placed [AVOID_DEG] to the side of the main window
- * when the window is in the same direction as the desk.
+ * SIDE and CLOSE bring the sheet up between the eyes and the desk, with a standing brush up to eye level: they are
+ * placed [AVOID_DEG] to the writing hand's side of the desk direction (the Watch plate stays in view on the other
+ * side of the desk), and further that way while the main window would still be behind them.
  */
 class WatchViews {
     var view: WatchView = WatchView.DESK
@@ -94,7 +95,7 @@ class WatchViews {
      * One frame. [tip] is the brush tip in sheet-local metres (x right, z towards the writer). [windowDir] is the
      * horizontal unit direction from the eye to the main window's centre, null while the window is closed.
      */
-    fun step(view: WatchView, base: SheetBase, eye: Vec3?, windowDir: P2?, tip: P2, dt: Double): ViewPose {
+    fun step(view: WatchView, base: SheetBase, eye: Vec3?, windowDir: P2?, tip: P2, dt: Double, rightHand: Boolean = true): ViewPose {
         val cur = pose
         if (view != this.view || cur == null) {
             from = cur
@@ -105,10 +106,10 @@ class WatchViews {
         val target = when {
             eye == null || view == WatchView.DESK -> desk(base)
             view == WatchView.TOP -> top(base, eye)
-            view == WatchView.SIDE -> side(base, eye, windowDir)
+            view == WatchView.SIDE -> side(base, eye, windowDir, rightHand)
             else -> {
                 focus = follow(focus ?: tip, tip, dt)
-                close(base, eye, windowDir, focus ?: tip)
+                close(base, eye, windowDir, focus ?: tip, rightHand)
             }
         }
         if (t < 1f) t = (t + (dt / TRANSITION_S).toFloat()).coerceAtMost(1f)
@@ -161,8 +162,12 @@ class WatchViews {
             return if (d.length < 0.05f) P2(base.away.x, base.away.z) else d.normalized()
         }
 
+        /** Where SIDE and CLOSE go: [AVOID_DEG] to the writing hand's side of the desk direction, clear of the window. */
+        fun aside(base: SheetBase, eye: Vec3, windowDir: P2?, rightHand: Boolean = true): P2 =
+            clearOfWindow(ahead(base, eye).turned(if (rightHand) AVOID_DEG else -AVOID_DEG), windowDir, rightHand)
+
         /** [dir] turned away from the window direction until it is [AVOID_DEG] off it (unchanged when already clear). */
-        fun clearOfWindow(dir: P2, windowDir: P2?): P2 {
+        fun clearOfWindow(dir: P2, windowDir: P2?, rightHand: Boolean = true): P2 {
             windowDir ?: return dir
             val a = atan2(dir.z, dir.x)
             val w = atan2(windowDir.z, windowDir.x)
@@ -171,8 +176,9 @@ class WatchViews {
             while (d < -PI) d += 2 * PI.toFloat()
             val need = Math.toRadians(AVOID_DEG.toDouble()).toFloat()
             if (abs(d) >= need) return dir
-            // in Stage space (x right, z back) a smaller atan2 angle is to the viewer's left: default to the left
-            val to = w + if (d > 1e-3f) need else -need
+            // in Stage space (x right, z back) a larger atan2 angle is further to the viewer's right; when the
+            // direction is the window's own, go to the writing hand's side
+            val to = w + if (d > 1e-3f || (d >= -1e-3f && rightHand)) need else -need
             return P2(cos(to), sin(to))
         }
 
@@ -183,8 +189,8 @@ class WatchViews {
             return ViewPose(c, (base.rotation * tilt).normalized(), 1f)
         }
 
-        fun side(base: SheetBase, eye: Vec3, windowDir: P2?): ViewPose {
-            val a = clearOfWindow(ahead(base, eye), windowDir)
+        fun side(base: SheetBase, eye: Vec3, windowDir: P2?, rightHand: Boolean = true): ViewPose {
+            val a = aside(base, eye, windowDir, rightHand)
             // the sheet's left edge towards the user: local +x points away along the line of sight
             val x = Vec3(a.x, 0f, a.z)
             val z = x.cross(Vec3.UP)
@@ -193,8 +199,8 @@ class WatchViews {
         }
 
         /** CLOSE: the sheet flat as on the desk, scaled, placed so that [focus] sits on the anchor point. */
-        fun close(base: SheetBase, eye: Vec3, windowDir: P2?, focus: P2): ViewPose {
-            val a = clearOfWindow(ahead(base, eye), windowDir)
+        fun close(base: SheetBase, eye: Vec3, windowDir: P2?, focus: P2, rightHand: Boolean = true): ViewPose {
+            val a = aside(base, eye, windowDir, rightHand)
             val anchor = Vec3(eye.x + a.x * CLOSE_AHEAD_M, eye.y - CLOSE_BELOW_M, eye.z + a.z * CLOSE_AHEAD_M)
             val rot = base.rotation
             return ViewPose(anchor - rot.rotate(Vec3(focus.x, 0f, focus.z) * CLOSE_SCALE), rot, CLOSE_SCALE)

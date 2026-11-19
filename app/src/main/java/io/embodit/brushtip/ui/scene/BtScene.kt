@@ -536,7 +536,9 @@ class BtScene {
         val writingVisible = f != null && !s.aligning && s.screen != Screen.LOST && s.screen != Screen.LOADING && s.screen != Screen.FIND_DESK && s.screen != Screen.NO_PERMISSION && s.screen != Screen.ALIGNED
         // virtual desk
         val d = s.desk
-        if (d != null && f?.virtual == true && s.screen != Screen.WELCOME) desk?.place(d.top, Quat4.fromBasis(Vec3(f.pose.right.x, 0f, f.pose.right.z), Vec3.UP, Vec3(-f.pose.away.x, 0f, -f.pose.away.z))) else desk?.hide()
+        // Watch views other than the desk lift the sheet off the desk: the virtual slab steps aside with them
+        val sheetAway = s.watching && s.watch.view != io.embodit.brushtip.domain.WatchView.DESK
+        if (d != null && f?.virtual == true && s.screen != Screen.WELCOME && !sheetAway) desk?.place(d.top, Quat4.fromBasis(Vec3(f.pose.right.x, 0f, f.pose.right.z), Vec3.UP, Vec3(-f.pose.away.x, 0f, -f.pose.away.z))) else desk?.hide()
         renderAlign(s)
         // Watch owns the paper while it is up: the write-along grid, demo cell and practice outline are hidden
         if (watch?.frame(s, if (hasHead) pose else null, now, dt, frozen) == true) {
@@ -761,9 +763,9 @@ class BtScene {
         val f = s.frame
         // stroke plate: writing pages only, never while aligning (design `strokePlate.avoid`)
         val strokeWanted = f != null && !s.aligning && s.screen in setOf(Screen.PRACTICE, Screen.DONE, Screen.COPYBOOK, Screen.SETTINGS, Screen.CONFIRM, Screen.ANY_CHAR) && s.item != null
-        // the Watch plate: in front of the sheet's near edge, where the brush, the inkstone and the rest never are
+        // the Watch plate: beside the sheet, away from the writing hand, where the brush, the inkstone and the rest never are
         if (f != null && s.screen == Screen.WATCH && s.item != null && hasHead) {
-            val (mm, up) = PlatePlacement.watchPlate(s.prefs.hand, WATCH_PLATE_H * PanelSizes.PLATE_M_PER_DP * 1000f)
+            val (mm, up) = PlatePlacement.watchPlate(s.prefs.hand, PanelSizes.WATCH_W * PanelSizes.PLATE_M_PER_DP * 1000f, WATCH_PLATE_H * PanelSizes.PLATE_M_PER_DP * 1000f)
             watchPlate?.show(f.toWorld(mm, up), eye, PlatePlacement.TILT_DEG, scale)
         } else watchPlate?.hide()
         if (strokeWanted && hasHead) {
