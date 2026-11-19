@@ -1,0 +1,14 @@
+Make Me a Hanzi (https://github.com/skishore/makemeahanzi), files used by Brush Tip:
+
+graphics.txt   -> app/src/main/assets/strokes/glyphs.json (tools/build_strokes.py; medians only)
+                  Arphic Public License, text shipped as app/src/main/assets/licenses/ARPHICPL.TXT
+dictionary.txt -> app/src/main/assets/dict/chars.json (tools/build_dict.py; first pinyin reading and a shortened
+                  first sense of the English definition, for the characters of glyphs.json)
+                  GNU Lesser General Public License, version 3 or any later version (COPYING in this folder);
+                  dictionary.txt is derived from Unihan and CJKlib. LGPL in this folder is the upstream file,
+                  unmodified: the Unihan notice followed by the LGPL 3 text. Both, and the GPL 3 text the LGPL
+                  incorporates, ship in app/src/main/assets/licenses/ (MAKEMEAHANZI-COPYING.txt,
+                  MAKEMEAHANZI-LGPL.txt, GPL-3.0.txt).
+
+Each converted file carries its modification notice in its `_conversion` field. The upstream files themselves are not
+in this repository; download them and pass their paths to the tools.

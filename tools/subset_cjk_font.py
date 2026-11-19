@@ -26,6 +26,10 @@ STRING_FILES = [
     os.path.join(ROOT, "app", "src", "main", "res", "values-zh", "strings.xml"),
     # Brush Tip: the Chinese stroke names and mnemonics live in the domain
     os.path.join(ROOT, "app", "src", "main", "java", "io", "embodit", "brushtip", "domain", "Lessons.kt"),
+    # v0.2: copybook names / slogans / sources, and the lesson characters' one-line meanings
+    os.path.join(ROOT, "app", "src", "main", "res", "values", "strings_copybooks.xml"),
+    os.path.join(ROOT, "app", "src", "main", "res", "values-zh", "strings_copybooks.xml"),
+    os.path.join(ROOT, "app", "src", "main", "assets", "dict", "lesson-gloss.json"),
 ]
 # CJK punctuation and the symbols the UI draws next to readings (grade glyphs, warnings, arrows).
 EXTRA = (

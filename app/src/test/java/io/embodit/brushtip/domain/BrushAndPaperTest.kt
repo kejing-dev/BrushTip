@@ -197,7 +197,7 @@ class BrushAndPaperTest {
 
     @Test
     fun lessonOrderAndNext() {
-        assertEquals(33, Lessons.ALL.size)
+        assertTrue("${Lessons.ALL.size} items", Lessons.ALL.size >= 130) // 33 in v0.1; v0.2 has 14 sets of ten or more
         assertEquals("c:一", Lessons.next(Lessons.BASICS.items.last())?.id)
         assertNull(Lessons.next(Lessons.ALL.last()))
         assertEquals(Speed.SLOW, Lessons.BASICS.defaultSpeed)
