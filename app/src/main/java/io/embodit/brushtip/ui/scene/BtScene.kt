@@ -88,6 +88,7 @@ object StageUi {
     var hint by mutableStateOf(HintMode.NONE)
     var hintShown by mutableStateOf(false)
     var strokeShown by mutableStateOf(false)
+    var watchShown by mutableStateOf(false)
     var chip by mutableStateOf(false)
     /** Metres per plate dp as the Stage lays attachments out (measured by the plate). */
     var plateDpM by mutableFloatStateOf(0f)
@@ -131,6 +132,7 @@ class BtScene {
 
     private var strokePlate: PlateSlot? = null
     private var hintPlate: PlateSlot? = null
+    private var watchPlate: PlateSlot? = null
     private var lastPlatePressMs = -1L
 
     // paper frame space (millimetres)
@@ -151,6 +153,9 @@ class BtScene {
     private var frameLines: LinePool? = null
     private var ghostLines: LinePool? = null
     private var light: Entity? = null
+
+    /** Watch mode (S21 / S22, v0.2): its own sheet, solid brush and props; created on entering, released on leaving. */
+    private var watch: WatchScene? = null
 
     // demonstration
     private var wkey: Any? = null
@@ -205,6 +210,7 @@ class BtScene {
         stageRoot = root
         strokePlate = PlateSlot(root, STROKE_PLATE) { shown -> StageUi.strokeShown = shown }
         hintPlate = PlateSlot(root, HINT_PLATE) { shown -> StageUi.hintShown = shown }
+        watchPlate = PlateSlot(root, WATCH_PLATE) { shown -> StageUi.watchShown = shown }
         catcher = TapCatcher(root)
         head.start()
         controllers.start()
@@ -269,6 +275,7 @@ class BtScene {
         }
         frameLines = LinePool(root, ms.band, m.frameLine, "frame:line")
         ghostLines = LinePool(root, ms.dashes, m.ghost, "frame:ghost")
+        scope?.let { sc -> watch = WatchScene(root, sc, ms, work, ::toStage) }
         built = true
         BtLog.i("FRAME scene built in ${SystemClock.elapsedRealtime() - t0} ms")
     }
@@ -296,7 +303,8 @@ class BtScene {
         val now = SystemClock.elapsedRealtime()
         val a = strokePlate?.bind(attachments, now) ?: true
         val b = hintPlate?.bind(attachments, now) ?: true
-        if (!a || !b) {
+        val c = watchPlate?.bind(attachments, now) ?: true
+        if (!a || !b || !c) {
             main.removeCallbacks(rebind)
             main.postDelayed(rebind, 250L)
         }
@@ -322,9 +330,14 @@ class BtScene {
         releaseTrackers()
         StageUi.strokeShown = false
         StageUi.hintShown = false
+        StageUi.watchShown = false
+        runCatching { watchPlate?.release() }
+        watchPlate = null
         runCatching { strokePlate?.release() }
         runCatching { hintPlate?.release() }
         listOf(gridQuad, importQuad, outlineQuad, compareQuad, inkQuad).forEach { runCatching { it?.destroy() } }
+        runCatching { watch?.release("detach") }
+        watch = null
         runCatching { ribbon?.destroy() }
         runCatching { brush?.destroy() }
         runCatching { desk?.destroy() }
@@ -379,6 +392,7 @@ class BtScene {
         val pitch = if (hasHead) debugPitch ?: pitchDeg(pose) else null
         strokePlate?.onFrame(now)
         hintPlate?.onFrame(now)
+        watchPlate?.onFrame(now)
         WindowCtl.stepGate(now, pitch, if (hasHead) pose.position else null, headYaw(pose))
         if (!attached || paused) return
         try {
@@ -524,6 +538,12 @@ class BtScene {
         val d = s.desk
         if (d != null && f?.virtual == true && s.screen != Screen.WELCOME) desk?.place(d.top, Quat4.fromBasis(Vec3(f.pose.right.x, 0f, f.pose.right.z), Vec3.UP, Vec3(-f.pose.away.x, 0f, -f.pose.away.z))) else desk?.hide()
         renderAlign(s)
+        // Watch owns the paper while it is up: the write-along grid, demo cell and practice outline are hidden
+        if (watch?.frame(s, if (hasHead) pose else null, now, dt, frozen) == true) {
+            fr.on(false)
+            lastStateScreen = s.screen
+            return
+        }
         if (f == null || !writingVisible && s.screen != Screen.PAPER_THERE && s.screen != Screen.ALIGNED) {
             fr.on(false)
             return
@@ -741,6 +761,11 @@ class BtScene {
         val f = s.frame
         // stroke plate: writing pages only, never while aligning (design `strokePlate.avoid`)
         val strokeWanted = f != null && !s.aligning && s.screen in setOf(Screen.PRACTICE, Screen.DONE, Screen.COPYBOOK, Screen.SETTINGS, Screen.CONFIRM, Screen.ANY_CHAR) && s.item != null
+        // the Watch plate: in front of the sheet's near edge, where the brush, the inkstone and the rest never are
+        if (f != null && s.screen == Screen.WATCH && s.item != null && hasHead) {
+            val (mm, up) = PlatePlacement.watchPlate(s.prefs.hand, WATCH_PLATE_H * PanelSizes.PLATE_M_PER_DP * 1000f)
+            watchPlate?.show(f.toWorld(mm, up), eye, PlatePlacement.TILT_DEG, scale)
+        } else watchPlate?.hide()
         if (strokeWanted && hasHead) {
             val (mm, up) = PlatePlacement.strokePlate(f!!, s.prefs.hand, PanelSizes.STROKE_W * PanelSizes.PLATE_M_PER_DP * 1000f, STROKE_PLATE_H * PanelSizes.PLATE_M_PER_DP * 1000f)
             val at = f.toWorld(mm, up)
@@ -791,6 +816,8 @@ class BtScene {
         val target = value.targetEntity
         val name = runCatching { target?.getName() }.getOrNull() ?: "none"
         if (lastPlatePressMs > 0 && now - lastPlatePressMs < 400) return BtLog.i("TAP ignored reason=plate target=$name")
+        // a tap on the Watch brush = play / pause (the same event as the plate's key)
+        if (watch?.owns(target) == true) return BtController.onEvent(io.embodit.brushtip.ui.Ev.Watch(io.embodit.brushtip.domain.WatchCmd.Toggle))
         val stage = toStage(value.position.x, value.position.y, value.position.z)
         val ray = controllers.ray() ?: stage?.let { p -> Ray(pose.position, (p - pose.position).normalized()) }
         val via = if (controllers.ray() != null) "ray" else "gaze"
@@ -827,6 +854,8 @@ class BtScene {
 
     fun onSpatialDrag(phase: String, start: Offset3D?, value: SpatialDragValue) {
         val s = BtController.state.value
+        // the Watch brush: drag = scrub through the current stroke (same spatial drag gesture as the corners)
+        if (watch?.onDrag(phase, start, value, if (hasHead) pose else null) == true) return
         when (phase) {
             "start" -> {
                 val c = cornerOf(value.targetEntity) ?: return
@@ -900,7 +929,8 @@ class BtScene {
         if (st != null) out += BtLog.f("DUMP brush phase=%s stroke=%d s=%.2f x=%.2f z=%.2f w=%.2f env=%.2f h=%.2f lean=%.1f p=%.2f tilt=%.1f sink=%.2f wC=%.2f frozen=%s loop=%.2fs", st.phase, st.stroke + 1, st.s, st.x, st.z, st.w, st.env, st.h, st.lean, bp?.p ?: 0.0, bp?.tiltDeg ?: 0.0, bp?.d ?: 0.0, bp?.wC ?: 0.0, frozen, player?.loopSeconds ?: 0.0)
         player?.phaseDurations()?.let { pd -> out += "DUMP phases " + pd.entries.joinToString(" ") { "${it.key}=${"%.3f".format(java.util.Locale.US, it.value)}" } }
         ink?.let { l -> out += "DUMP ink version=${l.version} complete=${l.complete.joinToString("") { if (it) "1" else "0" }} inkedMm=" + l.paths.indices.joinToString(",") { "%.1f".format(java.util.Locale.US, l.inked(it)) } }
-        out += "DUMP plates stroke=${strokePlate?.isShown} at=${BtLog.pos(strokePlate?.position)} hint=${hintPlate?.isShown} mode=${StageUi.hint} at=${BtLog.pos(hintPlate?.position)} plateDpM=${StageUi.plateDpM}"
+        out += "DUMP plates watch=${watchPlate?.isShown} at=${BtLog.pos(watchPlate?.position)} stroke=${strokePlate?.isShown} at=${BtLog.pos(strokePlate?.position)} hint=${hintPlate?.isShown} mode=${StageUi.hint} at=${BtLog.pos(hintPlate?.position)} plateDpM=${StageUi.plateDpM}"
+        watch?.takeIf { it.active }?.let { out += it.dumpLines() }
         out += "DUMP planes=${BtController.planes.all.size} desks=${desks().map { it.label }} aim=${BtLog.pos(aimHit)}"
         return out
     }
@@ -908,9 +938,12 @@ class BtScene {
     companion object {
         const val STROKE_PLATE = "strokePlate"
         const val HINT_PLATE = "hintPlate"
+        const val WATCH_PLATE = "watchPlate"
         /** The stroke plate is 152 dp high (deviation: two rows of 64 dp keys do not fit in the design's 120 dp). */
         const val STROKE_PLATE_H = 152f
         const val HINT_PLATE_H = 88f
+        /** The Watch plate: the same attachment, wider for five keys in a row. */
+        const val WATCH_PLATE_H = 152f
         private const val CENTER = 99
         private const val LOG_EVERY_MS = 10_000L
         private const val HEAD_TIMEOUT_MS = 2000L

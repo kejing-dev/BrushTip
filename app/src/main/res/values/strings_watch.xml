@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Watch mode (v0.2, S21 / S22): the brush writes by itself. Tone: a teacher at your side, short and spoken. -->
+<resources>
+    <string name="start_watch">Start · Watch</string>
+    <string name="start_write">Start · Write along</string>
+    <string name="to_watch">Watch</string>
+    <string name="to_write">Write along ›</string>
+    <string name="watch_works">My sheets</string>
+    <string name="watch_char">%1$s · %2$s</string>
+    <string name="watch_stroke">Stroke %1$d · %2$s</string>
+    <string name="watch_loading">Laying out the paper…</string>
+    <string name="watch_loading_sub">One moment, the ink is coming.</string>
+    <string name="watch_done">Done, and sealed</string>
+    <string name="watch_done_sub">Saved to My sheets. Your turn? Tap Write along.</string>
+    <string name="watch_step_done">That stroke is done. Tap Play to go on.</string>
+    <string name="watch_curves">Press &amp; speed</string>
+    <string name="watch_numbers">Stroke order</string>
+    <string name="watch_legend_p">Press</string>
+    <string name="watch_legend_v">Speed</string>
+    <string name="watch_curves_hint">Turn on Press &amp; speed to see where this stroke presses down and where it lifts.</string>
+    <string name="watch_curves_wait">The curve shows up once the tip is on the paper.</string>
+    <string name="watch_plate_label">%1$s · watch the tip</string>
+    <string name="watch_plate_drag">Pinch the brush and drag to replay this stroke</string>
+    <string name="watch_play">Play</string>
+    <string name="watch_pause">Pause</string>
+    <string name="watch_replay">Replay</string>
+    <string name="watch_prev">Previous stroke</string>
+    <string name="watch_next">Next stroke</string>
+    <string name="watch_speed">%1$s×</string>
+    <string name="view_desk">Desk</string>
+    <string name="view_top">Top</string>
+    <string name="view_side">Side</string>
+    <string name="view_close">Close-up</string>
+    <string name="works_title">My sheets</string>
+    <string name="works_count">%1$d / %2$d</string>
+    <string name="works_caption">%1$s · %2$s · %3$s</string>
+    <string name="works_empty">Nothing here yet. Watch a character to the end and the sealed sheet lands here.</string>
+    <string name="works_go_watch">Back to watching</string>
+    <string name="works_prev">Newer sheet</string>
+    <string name="works_next">Older sheet</string>
+    <string name="works_export">Save to Photos</string>
+    <string name="works_delete">Delete</string>
+    <string name="works_delete_ask">Sure? Tap again</string>
+    <string name="works_exported">Saved to Photos, in the BrushTip album.</string>
+    <string name="works_export_failed">Could not save it. Try again.</string>
+    <string name="works_deleted">Deleted.</string>
+    <string name="works_hint">Each character keeps its newest sheet, 20 at most.</string>
+</resources>

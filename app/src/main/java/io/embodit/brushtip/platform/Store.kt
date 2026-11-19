@@ -30,6 +30,8 @@ data class Prefs(
     val deskHeightCm: Int = 72,
     val deskYawDeg: Float = 0f,
     val school: String = "yan",
+    /** How items open: "WATCH" (the brush writes by itself, default) or "WRITE" (write along), the one used last. */
+    val mode: String = "WATCH",
 )
 
 data class ItemProgress(val watched: Boolean = false, val practiced: Boolean = false)
@@ -79,6 +81,7 @@ class Store(context: Context) {
             deskHeightCm = p.getInt("deskHeightCm", d.deskHeightCm),
             deskYawDeg = p.getFloat("deskYawDeg", d.deskYawDeg),
             school = p.getString("school", d.school) ?: d.school,
+            mode = p.getString("mode", d.mode) ?: d.mode,
         )
     }
 
@@ -88,6 +91,7 @@ class Store(context: Context) {
             .putBoolean("traceOutline", v.traceOutline).putBoolean("autoPlay", v.autoPlay).putInt("brushOpacity", v.brushOpacity)
             .putString("advance", v.advance.name).putBoolean("muted", v.muted).putString("volume", v.volume.name)
             .putInt("deskHeightCm", v.deskHeightCm).putFloat("deskYawDeg", v.deskYawDeg).putString("school", v.school)
+            .putString("mode", v.mode)
             .apply()
     }
 

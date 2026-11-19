@@ -8,6 +8,9 @@ import io.embodit.brushtip.domain.Hand
 import io.embodit.brushtip.domain.Item
 import io.embodit.brushtip.domain.Lessons
 import io.embodit.brushtip.domain.Mm
+import io.embodit.brushtip.domain.Mode
+import io.embodit.brushtip.domain.WatchCmd
+import io.embodit.brushtip.domain.WatchView
 import io.embodit.brushtip.domain.P2
 import io.embodit.brushtip.domain.PaperFit
 import io.embodit.brushtip.domain.PlaneSurface
@@ -144,6 +147,30 @@ object DebugCommands {
                 TextFit.summary()
             }
             "blank" -> blank()
+            // ---- Watch mode (v0.2): every command is the event of a key
+            "watch" -> watch(parts)
+            "write" -> st.item?.let { ev(Ev.OpenIn(it, Mode.WRITE)) } ?: "no item"
+            "wplay" -> ev(Ev.Watch(WatchCmd.Play))
+            "wpause" -> ev(Ev.Watch(WatchCmd.Pause))
+            "wreplay" -> ev(Ev.Watch(WatchCmd.Replay))
+            "wnext" -> ev(Ev.Watch(WatchCmd.Next))
+            "wprev" -> ev(Ev.Watch(WatchCmd.Prev))
+            "wspeed" -> ev(Ev.WatchSpeed(arg.toFloatOrNull()))
+            "wseek" -> ev(Ev.Watch(WatchCmd.Seek((parts.getOrNull(0)?.toIntOrNull() ?: 1) - 1, parts.getOrNull(1)?.toFloatOrNull() ?: 0f)))
+            "wscrub" -> ev(Ev.Watch(WatchCmd.Scrub((parts.getOrNull(0)?.toIntOrNull() ?: 1) - 1, parts.getOrNull(1)?.toFloatOrNull() ?: 0.5f)))
+            "wseal" -> ev(Ev.Watch(WatchCmd.Seal(arg.toFloatOrNull() ?: 1f)))
+            "wview" -> ev(Ev.WatchSetView(WatchView.byId(arg)))
+            "curves" -> ev(Ev.WatchCurves(if (arg.isEmpty()) !st.watch.curves else on(arg)))
+            "numbers" -> ev(Ev.WatchNumbers(if (arg.isEmpty()) !st.watch.numbers else on(arg)))
+            "works" -> ev(Ev.WorksOpen)
+            "worksback" -> ev(Ev.WorksBack)
+            "work" -> when (parts.getOrNull(0)) {
+                "next" -> ev(Ev.WorkStep(1))
+                "prev" -> ev(Ev.WorkStep(-1))
+                "export" -> ev(Ev.WorkExport)
+                "delete" -> ev(Ev.WorkDelete)
+                else -> "usage: work next|prev|export|delete"
+            }
             "dump" -> dump()
             else -> "unknown command $cmd"
         }
@@ -197,10 +224,20 @@ object DebugCommands {
         return "corners placed"
     }
 
+    /** `watch [字] [yan|liu|ou|zhao]`: the item in Watch mode (S21), as [看示范] does; the school through the picker's event. */
+    private fun watch(p: List<String>): String {
+        val st = BtController.state.value
+        val id = p.getOrNull(0)
+        val item = if (id == null) st.item ?: Item.char("永") else Item.parse(id) ?: id.toIntOrNull()?.let { Lessons.BASICS.items.getOrNull(it) } ?: Item.char(id)
+        p.getOrNull(1)?.let { BtController.onEvent(Ev.PickSchool(it)) }
+        return ev(Ev.OpenIn(item, Mode.WATCH))
+    }
+
     private fun item(p: List<String>): String {
         val id = p.getOrNull(0) ?: return "usage: item <char | basics index | id> [stroke]"
         val item = Item.parse(id) ?: id.toIntOrNull()?.let { Lessons.BASICS.items.getOrNull(it) } ?: Item.char(id)
-        BtController.onEvent(Ev.OpenItem(item))
+        // write along, whatever mode was used last (the same event as [跟着写])
+        BtController.onEvent(Ev.OpenIn(item, Mode.WRITE))
         p.getOrNull(1)?.toIntOrNull()?.let { BtController.onEvent(Ev.GoStroke(it - 1)) }
         return BtController.state.value.line()
     }
@@ -218,12 +255,12 @@ object DebugCommands {
                 return ev(Ev.OpenSchools)
             }
             "S09M" -> {
-                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenItem(Item.char("永")))
+                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenIn(Item.char("永"), Mode.WRITE))
                 BtController.debugGoto(Screen.PRACTICE)
                 return ev(Ev.More(true))
             }
             "S10B" -> {
-                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenItem(Item.char("永")))
+                if (BtController.state.value.item == null) BtController.onEvent(Ev.OpenIn(Item.char("永"), Mode.WRITE))
                 BtController.debugSet { s -> s.copy(progress = s.progress.copy(practiceCell = (s.grid?.practice?.size ?: 1) - 1)) }
                 return ev(Ev.Written)
             }
@@ -231,11 +268,16 @@ object DebugCommands {
             "S13B" -> return ev(Ev.SettingsSub('b'))
             "S13C" -> return ev(Ev.SettingsSub('c'))
             "S13D" -> return ev(Ev.SettingsSub('d'))
+            "S21" -> return ev(Ev.OpenIn(BtController.state.value.item ?: Item.char("永"), Mode.WATCH))
+            "S22" -> {
+                if (BtController.state.value.screen != Screen.WATCH) BtController.onEvent(Ev.OpenIn(BtController.state.value.item ?: Item.char("永"), Mode.WATCH))
+                return ev(Ev.WorksOpen)
+            }
             "S14" -> return ev(Ev.ClearAsk)
             "S14B" -> return ev(Ev.ExitAsk)
         }
         val screen = Screen.byId(id) ?: return "unknown state $id"
-        if (screen == Screen.PRACTICE && BtController.state.value.item == null) return ev(Ev.OpenItem(Item.char("永")))
+        if (screen == Screen.PRACTICE && BtController.state.value.item == null) return ev(Ev.OpenIn(Item.char("永"), Mode.WRITE))
         if (screen == Screen.CONFIRM) BtController.debugSet { it.copy(confirm = it.confirm ?: Confirm.CLEAR) }
         BtController.debugGoto(screen)
         return BtController.state.value.line()

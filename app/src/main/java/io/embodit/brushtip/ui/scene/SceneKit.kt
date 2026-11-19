@@ -187,6 +187,17 @@ internal class BtMaterials(private val shared: SharedResources) {
             }
         )
 
+    /** The Watch mode's solid brush (v0.2): the same PBR look, opaque. */
+    fun pbrSolid(color: Color, roughness: Float, metallic: Float): PhysicallyBasedMaterial =
+        shared.keep(
+            PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
+                setBaseColor(color.copy(alpha = 1f).color4())
+                setRoughness(roughness)
+                setMetallic(metallic)
+                setCullingMode(MaterialCullingMode.NONE)
+            }
+        )
+
     fun release(m: Material) = shared.drop(m)
 }
 

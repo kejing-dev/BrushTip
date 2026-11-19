@@ -44,6 +44,7 @@ import io.embodit.brushtip.platform.Advance
 import io.embodit.brushtip.platform.BtLog
 import io.embodit.brushtip.ui.components.GAP
 import io.embodit.brushtip.ui.components.Key
+import io.embodit.brushtip.ui.components.WatchPlate
 import io.embodit.brushtip.ui.components.KeyKind
 import io.embodit.brushtip.ui.components.LocalBtResources
 import io.embodit.brushtip.ui.components.LocalOnDark
@@ -152,6 +153,9 @@ private fun BtStage(state: BtUiState, scene: BtScene) {
             AttachmentPanel(BtScene.STROKE_PLATE) {
                 PlateRoot(scene, BtScene.STROKE_PLATE) { BtTheme { StrokePlate(if (StageUi.strokeShown) state else null) } }
             }
+            AttachmentPanel(BtScene.WATCH_PLATE) {
+                PlateRoot(scene, BtScene.WATCH_PLATE) { BtTheme { WatchPlate(if (StageUi.watchShown) state else null) } }
+            }
             AttachmentPanel(BtScene.HINT_PLATE) {
                 PlateRoot(scene, BtScene.HINT_PLATE) { BtTheme { HintPlate(if (StageUi.hintShown) state else null) } }
             }
@@ -211,6 +215,8 @@ private fun StrokePlate(state: BtUiState?) {
             val practising = state.screen == Screen.PRACTICE
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
                 Text(if (practising) strokeLabel(state) else if (state.screen == Screen.DONE) state.item?.let { rs(R.string.done_title, it.ch) } ?: "" else state.item?.let { rs(R.string.plate_item, it.ch) } ?: "", style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 2, modifier = Modifier.weight(1f).probe("plate_label"), onTextLayout = fits("plate/label"))
+                // v0.2: back to Watch for the same item
+                if (practising) state.item?.let { item -> io.embodit.brushtip.ui.components.IconKey(R.drawable.ic_visibility, rs(R.string.to_watch), "plate_watch") { onEvent(Ev.OpenIn(item, io.embodit.brushtip.domain.Mode.WATCH)) } }
                 Key(rs(if (WindowCtl.open) R.string.recall_panel else R.string.open_panel), "plate_recall", height = 64.dp) { if (WindowCtl.open) WindowCtl.recall("plate") else WindowCtl.reopen("plate") }
             }
             if (practising) {

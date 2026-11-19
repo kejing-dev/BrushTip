@@ -114,19 +114,25 @@ internal object BrushMeshes {
  * follows the tip's root. Lives in the demo cell's millimetre frame. PBR, see-through: tip 85 %, shaft 55 % of the
  * opacity setting (65 % default), all at 25 % while it would cover a panel (design `panelGeometryCheck`).
  */
-internal class BrushView(parent: Entity, private val shared: SharedResources, private val materials: BtMaterials) {
+internal class BrushView(parent: Entity, private val shared: SharedResources, private val materials: BtMaterials, private val solid: Boolean = false) {
     val root = Entity()
+
+    /** Up the shaft (unit, brush-space) after the last [pose]. */
+    val shaftUp: Vec3
+        get() = tip.shaftUp.let { Vec3(it[0].toFloat(), it[1].toFloat(), it[2].toFloat()).normalized() }
     private val tip = BrushTip()
     private val normals = FloatArray(BrushTip.NR * BrushTip.NS * 3)
     private val uvs: List<Vector2> = List(BrushTip.NR * BrushTip.NS) { i -> Vector2((i % BrushTip.NS).toFloat() / BrushTip.NS, (i / BrushTip.NS).toFloat() / (BrushTip.NR - 1)) }
     private var tipMesh: MeshResource? = null
     private var tipEntity: Entity? = null
     private val shaft = Entity()
-    private val tipMat: PhysicallyBasedMaterial = materials.pbr(BtColors.Hair, 0.85f, 0f, 0.55f)
-    private val shaftMat: PhysicallyBasedMaterial = materials.pbr(BtColors.Bamboo, 0.6f, 0f, 0.36f)
-    private val ferruleMat: PhysicallyBasedMaterial = materials.pbr(BtColors.Ferrule, 0.5f, 0f, 0.45f)
-    private val nodeMat: PhysicallyBasedMaterial = materials.pbr(BtColors.Node, 0.6f, 0f, 0.4f)
-    private val cordMat: PhysicallyBasedMaterial = materials.pbr(BtColors.Cord, 0.7f, 0f, 0.45f)
+    // [solid] = the Watch mode's brush (v0.2): the same model, opaque
+    private fun mat(color: androidx.compose.ui.graphics.Color, roughness: Float, opacity: Float): PhysicallyBasedMaterial = if (solid) materials.pbrSolid(color, roughness, 0f) else materials.pbr(color, roughness, 0f, opacity)
+    private val tipMat: PhysicallyBasedMaterial = mat(BtColors.Hair, 0.85f, 0.55f)
+    private val shaftMat: PhysicallyBasedMaterial = mat(BtColors.Bamboo, 0.6f, 0.36f)
+    private val ferruleMat: PhysicallyBasedMaterial = mat(BtColors.Ferrule, 0.5f, 0.45f)
+    private val nodeMat: PhysicallyBasedMaterial = mat(BtColors.Node, 0.6f, 0.4f)
+    private val cordMat: PhysicallyBasedMaterial = mat(BtColors.Cord, 0.7f, 0.45f)
     private var textures = ArrayList<TextureResource>()
     private var opacity = -1f
     private var built = false
@@ -210,7 +216,7 @@ internal class BrushView(parent: Entity, private val shared: SharedResources, pr
 
     /** [o] = the opacity setting 0..1 (default 0.65 = tip 85 %, shaft 55 %, design `ghostBrush.opacity`); 0.25 inside a panel's sight cone. */
     fun opacity(o: Float) {
-        if (kotlin.math.abs(o - opacity) < 0.005f) return
+        if (solid || kotlin.math.abs(o - opacity) < 0.005f) return
         opacity = o
         tipMat.setOpacity((0.85f * o / 0.65f).coerceIn(0.1f, 1f))
         val s = (0.55f * o / 0.65f).coerceIn(0.08f, 0.95f)

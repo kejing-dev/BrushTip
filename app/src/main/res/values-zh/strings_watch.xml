@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 看示范（v0.2，S21 / S22）：笔自己写。语气：老师在旁边说话，短句。 -->
+<resources>
+    <string name="start_watch">开始 · 看示范</string>
+    <string name="start_write">开始 · 跟着写</string>
+    <string name="to_watch">看示范</string>
+    <string name="to_write">跟着写 ›</string>
+    <string name="watch_works">作品</string>
+    <string name="watch_char">%1$s · %2$s</string>
+    <string name="watch_stroke">第 %1$d 笔 · %2$s</string>
+    <string name="watch_loading">正在铺纸…</string>
+    <string name="watch_loading_sub">稍等，墨马上就来。</string>
+    <string name="watch_done">写完了，章也盖好了</string>
+    <string name="watch_done_sub">存进作品了。想自己写？点「跟着写」。</string>
+    <string name="watch_step_done">这一笔写完了。点播放接着写。</string>
+    <string name="watch_curves">提按曲线</string>
+    <string name="watch_numbers">笔顺编号</string>
+    <string name="watch_legend_p">提按</string>
+    <string name="watch_legend_v">快慢</string>
+    <string name="watch_curves_hint">打开「提按曲线」，看这一笔哪里按下去、哪里提起来。</string>
+    <string name="watch_curves_wait">笔尖落到纸上，曲线就出来了。</string>
+    <string name="watch_plate_label">%1$s · 看笔尖</string>
+    <string name="watch_plate_drag">捏住笔拖一拖，回放这一笔</string>
+    <string name="watch_play">播放</string>
+    <string name="watch_pause">暂停</string>
+    <string name="watch_replay">重播</string>
+    <string name="watch_prev">上一笔</string>
+    <string name="watch_next">下一笔</string>
+    <string name="watch_speed">%1$s×</string>
+    <string name="view_desk">书案</string>
+    <string name="view_top">俯视</string>
+    <string name="view_side">侧面</string>
+    <string name="view_close">近景</string>
+    <string name="works_title">作品</string>
+    <string name="works_count">%1$d / %2$d</string>
+    <string name="works_caption">%1$s · %2$s · %3$s</string>
+    <string name="works_empty">还没有作品。看完一个字，盖了章，就存在这里。</string>
+    <string name="works_go_watch">回去看示范</string>
+    <string name="works_prev">新一张</string>
+    <string name="works_next">旧一张</string>
+    <string name="works_export">存到相册</string>
+    <string name="works_delete">删除</string>
+    <string name="works_delete_ask">真的删？再点一次</string>
+    <string name="works_exported">存到相册了，在 BrushTip 相册里。</string>
+    <string name="works_export_failed">没存上，再试一次。</string>
+    <string name="works_deleted">删掉了。</string>
+    <string name="works_hint">每个字只留最新一张，最多 20 张。</string>
+</resources>

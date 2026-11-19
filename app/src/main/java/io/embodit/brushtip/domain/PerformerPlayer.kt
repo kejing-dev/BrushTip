@@ -365,6 +365,19 @@ class PerformerPlayer(timeline: Timeline, autoplay: Boolean = false) {
     }
 
     /**
+     * Jumps into the seal part: [fraction] 0..1 of it (0 = the brush is back on the rest, 1 = the print is whole and
+     * the sheet is done), and pauses there. The debug `wseal` command; the keys never need it.
+     */
+    fun seekSeal(fraction: Float) {
+        val n = timeline.size - timeline.sealFrom
+        jump(timeline.sealFrom + (n * fraction.coerceIn(0f, 1f)).roundToInt())
+        stopAt = -1
+        stepDone = false
+        scrubbing = false
+        playing = false
+    }
+
+    /**
      * Starts dragging the brush through time (interaction I4). The stroke being dragged is the one being written; in
      * the air or during a mid-character dip, the next one; when done, the last one (the seal is cleared). Returns
      * false, and changes nothing, where dragging does not apply: before the first stroke's flight ("drag once it is

@@ -14,6 +14,7 @@ import io.embodit.brushtip.domain.FrameSnap
 import io.embodit.brushtip.domain.Hand
 import io.embodit.brushtip.domain.Item
 import io.embodit.brushtip.domain.Lessons
+import io.embodit.brushtip.domain.Mode
 import io.embodit.brushtip.domain.P2
 import io.embodit.brushtip.domain.PaperFit
 import io.embodit.brushtip.domain.PaperFrame
@@ -24,6 +25,12 @@ import io.embodit.brushtip.domain.School
 import io.embodit.brushtip.domain.SheetPreset
 import io.embodit.brushtip.domain.Speed
 import io.embodit.brushtip.domain.Vec3
+import io.embodit.brushtip.domain.WatchCmd
+import io.embodit.brushtip.domain.WatchFlow
+import io.embodit.brushtip.domain.WatchProgress
+import io.embodit.brushtip.domain.WatchState
+import io.embodit.brushtip.domain.WatchView
+import io.embodit.brushtip.domain.ink.WorkEntry
 import io.embodit.brushtip.domain.yawOf
 import io.embodit.brushtip.platform.Advance
 import io.embodit.brushtip.platform.BtLog
@@ -35,6 +42,7 @@ import io.embodit.brushtip.platform.Sound
 import io.embodit.brushtip.platform.SpatialDataPermission
 import io.embodit.brushtip.platform.Store
 import io.embodit.brushtip.platform.Volume
+import io.embodit.brushtip.platform.WorksStore
 import io.embodit.brushtip.platform.anchor.WorldAnchorGateway
 import io.embodit.brushtip.platform.sense.PlaneTracker
 import io.embodit.brushtip.ui.window.WindowCtl
@@ -50,11 +58,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The design's 19 states (design `states[]`); [id] is the design id used by logs and the debug broadcast. */
+/**
+ * The design's 19 states (design `states[]`) plus the two of the Watch mode (v0.2: S21 the brush writes by itself, S22
+ * the saved sheets); [id] is the design id used by logs and the debug broadcast.
+ */
 enum class Screen(val id: String) {
     LOADING("S00"), WELCOME("S01"), FIND_DESK("S02"), DROP_FRAME("S03"), ALIGN("S04"), ALIGNED("S06"),
     COPYBOOK("S07"), PRACTICE("S09"), DONE("S10"), ANY_CHAR("S11"), IMPORT("S12"), SETTINGS("S13"), CONFIRM("S14"),
-    PAPER_THERE("S15"), VIRTUAL_DESK("S16"), LOST("S17"), NO_PERMISSION("S18"), REALIGN("S19"), TRACE_IMAGE("S20");
+    PAPER_THERE("S15"), VIRTUAL_DESK("S16"), LOST("S17"), NO_PERMISSION("S18"), REALIGN("S19"), TRACE_IMAGE("S20"),
+    WATCH("S21"), WORKS("S22");
 
     companion object {
         fun byId(id: String): Screen? = values().firstOrNull { it.id.equals(id, true) || it.name.equals(id, true) }
@@ -113,7 +125,22 @@ data class BtUiState(
     /** Bumped on replay / restart so the scene rebuilds its player even when nothing else changed. */
     val replayTick: Int = 0,
     val anchorSaving: Boolean = false,
+    /** Watch mode (S21): the read-outs of the self-writing brush and its switches. */
+    val watch: WatchState = WatchState(),
+    /** Saved sheets (S22), newest first; [workAsk] = [删除] was tapped once and waits for the second tap. */
+    val works: List<WorkEntry> = emptyList(),
+    val workIndex: Int = 0,
+    val workAsk: Boolean = false,
+    val workNote: WorkNote? = null,
 ) {
+    /** How items open and what the practice tab shows: the mode used last (persisted). */
+    val mode: Mode
+        get() = if (prefs.mode == Mode.WRITE.name) Mode.WRITE else Mode.WATCH
+
+    /** The Watch sheet is in the scene (S22 keeps it: [返回] finds the sheet as it was). */
+    val watching: Boolean
+        get() = screen == Screen.WATCH || screen == Screen.WORKS
+
     val school: School
         get() = School.byId(prefs.school)
 
@@ -132,21 +159,24 @@ data class BtUiState(
         get() = when (screen) {
             Screen.COPYBOOK -> if (schoolPicker) null else Tab.COPYBOOK
             Screen.PRACTICE -> if (more) null else Tab.PRACTICE
-            Screen.DONE, Screen.TRACE_IMAGE -> Tab.PRACTICE
+            Screen.DONE, Screen.TRACE_IMAGE, Screen.WATCH -> Tab.PRACTICE
             Screen.SETTINGS -> if (settingsSub == null) Tab.SETTINGS else null
             else -> null
         }
 
     /** The scene shows the ghost brush and the cells. */
     val showsWriting: Boolean
-        get() = screen in setOf(Screen.COPYBOOK, Screen.PRACTICE, Screen.DONE, Screen.ANY_CHAR, Screen.IMPORT, Screen.SETTINGS, Screen.CONFIRM, Screen.TRACE_IMAGE, Screen.VIRTUAL_DESK)
+        get() = screen in setOf(Screen.COPYBOOK, Screen.PRACTICE, Screen.DONE, Screen.ANY_CHAR, Screen.IMPORT, Screen.SETTINGS, Screen.CONFIRM, Screen.TRACE_IMAGE, Screen.VIRTUAL_DESK, Screen.WATCH)
 
     val aligning: Boolean
         get() = screen == Screen.DROP_FRAME || screen == Screen.ALIGN || screen == Screen.REALIGN
 
     fun line(): String =
-        "screen=${screen.id} item=${item?.id} stroke=${stroke + 1}/$strokeCount playing=$playing speed=${prefs.speed} school=${prefs.school} hand=${prefs.hand} more=$more set=$setIndex picker=$schoolPicker sub=$settingsSub confirm=$confirm frame=${frame?.let { String.format(Locale.US, "%.0fx%.0f%s", it.widthMm, it.heightMm, if (it.virtual) " virtual" else "") }} cell=${grid?.let { "${it.cellMm.toInt()}mm ${it.cols}x${it.rows}" }} practiceCell=${progress.practiceCell} full=$paperFull lang=${prefs.lang}"
+        "screen=${screen.id} item=${item?.id} stroke=${stroke + 1}/$strokeCount playing=$playing speed=${prefs.speed} school=${prefs.school} hand=${prefs.hand} more=$more set=$setIndex picker=$schoolPicker sub=$settingsSub confirm=$confirm frame=${frame?.let { String.format(Locale.US, "%.0fx%.0f%s", it.widthMm, it.heightMm, if (it.virtual) " virtual" else "") }} cell=${grid?.let { "${it.cellMm.toInt()}mm ${it.cols}x${it.rows}" }} practiceCell=${progress.practiceCell} full=$paperFull lang=${prefs.lang} mode=$mode" + (if (watching) " " + watch.line() + " works=${works.size} work=${workIndex + 1}" else "")
 }
+
+/** One line under the saved sheet (S22). */
+enum class WorkNote { EXPORTED, EXPORT_FAILED, DELETED }
 
 sealed interface Ev {
     data class GoTab(val tab: Tab) : Ev
@@ -211,6 +241,25 @@ sealed interface Ev {
     object DeskContinue : Ev
     object Grant : Ev
     data class Background(val on: Boolean) : Ev
+
+    /** Opens [item] in a given mode: [跟着写 ›] on S21, [看示范] on S09 (and the debug `item` / `watch`). */
+    data class OpenIn(val item: Item, val mode: Mode) : Ev
+
+    /** A transport key of the Watch plate. */
+    data class Watch(val cmd: WatchCmd) : Ev
+
+    /** The speed key: null = the next of 1 / 0.5 / 0.25. */
+    data class WatchSpeed(val speed: Float?) : Ev
+
+    /** The view key: null = the next of desk / top / side / close. */
+    data class WatchSetView(val view: WatchView?) : Ev
+    data class WatchCurves(val on: Boolean) : Ev
+    data class WatchNumbers(val on: Boolean) : Ev
+    object WorksOpen : Ev
+    object WorksBack : Ev
+    data class WorkStep(val d: Int) : Ev
+    object WorkExport : Ev
+    object WorkDelete : Ev
 }
 
 /**
@@ -235,6 +284,8 @@ object BtController {
     private var alignedJob: Job? = null
     private var savedRec: FrameRec? = null
     private var sessionAnchor: String? = null
+    private var worksStore: WorksStore? = null
+    private val watchCmds = ArrayList<WatchCmd>()
 
     /** Head pose for the yaw-only placements (virtual desk, welcome demo); null while not tracked. */
     var headProvider: (() -> io.embodit.brushtip.domain.HeadPose?)? = null
@@ -267,6 +318,7 @@ object BtController {
         appContext = context.applicationContext
         val st = Store(context.applicationContext)
         store = st
+        worksStore = WorksStore(context.applicationContext)
         val prefs = st.prefs()
         val progress = st.progress()
         savedRec = st.frame()
@@ -349,8 +401,15 @@ object BtController {
             askSpatialData(screen)
             return
         }
+        if (screen == Screen.WATCH) ensureFrame()
         set { s ->
             var n = s.copy(screen = screen)
+            // S21 from anywhere but S22: the scene builds a new sheet, so the read-outs start over
+            if (screen == Screen.WATCH && !s.watching) {
+                watchCmds.clear()
+                n = n.copy(watch = WatchFlow.fresh(n.watch))
+            }
+            if (screen != Screen.WORKS) n = n.copy(workAsk = false, workNote = null)
             if (screen != Screen.SETTINGS && screen != Screen.CONFIRM) n = n.copy(settingsSub = null, confirm = null)
             if (screen != Screen.COPYBOOK) n = n.copy(schoolPicker = false)
             if (screen != Screen.PRACTICE) n = n.copy(more = false)
@@ -501,13 +560,14 @@ object BtController {
             is Ev.GoTab -> when (e.tab) {
                 Tab.COPYBOOK -> go(Screen.COPYBOOK)
                 Tab.SETTINGS -> go(Screen.SETTINGS)
-                Tab.PRACTICE -> if (s.item == null) openItem(firstUnpracticed(Lessons.SETS[s.setIndex.coerceIn(0, Lessons.SETS.size - 1)].items) ?: Lessons.ALL.first()) else go(Screen.PRACTICE)
+                Tab.PRACTICE -> if (s.item == null) openItem(firstUnpracticed(Lessons.SETS[s.setIndex.coerceIn(0, Lessons.SETS.size - 1)].items) ?: Lessons.ALL.first()) else go(returnScreen(s))
             }
             Ev.Start -> {
                 set { it.copy(returnTo = null, align = AlignState()) }
                 go(Screen.FIND_DESK)
             }
-            Ev.TryVirtual, Ev.UseVirtual -> toVirtualDesk(if (s.screen == Screen.SETTINGS) returnScreen(s) else s.returnTo)
+            // S01 [先看看]: the virtual desk, then Watch on 永 (v0.2)
+            Ev.TryVirtual, Ev.UseVirtual -> toVirtualDesk(if (s.screen == Screen.SETTINGS) returnScreen(s) else if (e == Ev.TryVirtual && s.screen == Screen.WELCOME) Screen.WATCH else s.returnTo)
             is Ev.Preset -> {
                 val a = s.align ?: AlignState()
                 // a size change after the drop re-sizes the frame around its centre
@@ -635,7 +695,7 @@ object BtController {
             Ev.DeskContinue -> {
                 val to = s.returnTo?.takeIf { it != Screen.VIRTUAL_DESK && it != Screen.WELCOME && it != Screen.LOADING } ?: Screen.COPYBOOK
                 set { it.copy(returnTo = null) }
-                go(to)
+                if (to == Screen.WATCH && s.item == null) openWatch(Item.char("永")) else go(to)
             }
             Ev.Grant -> when {
                 SpatialDataPermission.granted(appContext) -> recheckPermissions()
@@ -645,13 +705,41 @@ object BtController {
             is Ev.Background -> {
                 if (e.on) saveNow()
             }
+            is Ev.OpenIn -> if (e.mode == Mode.WATCH) openWatch(e.item) else openWrite(e.item)
+            is Ev.Watch -> if (s.screen == Screen.WATCH) {
+                watchCmds += e.cmd
+                set { it.copy(watch = WatchFlow.expect(it.watch, e.cmd)) }
+            }
+            is Ev.WatchSpeed -> set { it.copy(watch = it.watch.copy(speed = e.speed?.let { v -> WatchFlow.snapSpeed(v) } ?: WatchFlow.cycleSpeed(it.watch.speed))) }
+            is Ev.WatchSetView -> set { it.copy(watch = it.watch.copy(view = e.view ?: it.watch.view.next())) }
+            is Ev.WatchCurves -> set { it.copy(watch = it.watch.copy(curves = e.on)) }
+            is Ev.WatchNumbers -> set { it.copy(watch = it.watch.copy(numbers = e.on)) }
+            Ev.WorksOpen -> {
+                go(Screen.WORKS)
+                reloadWorks(0)
+            }
+            Ev.WorksBack -> go(if (s.item != null) Screen.WATCH else Screen.COPYBOOK)
+            is Ev.WorkStep -> set { it.copy(workIndex = (it.workIndex + e.d).coerceIn(0, (it.works.size - 1).coerceAtLeast(0)), workAsk = false, workNote = null) }
+            Ev.WorkExport -> s.works.getOrNull(s.workIndex)?.let { w ->
+                scope.launch {
+                    val ok = worksStore?.exportToGallery(w) ?: false
+                    set { it.copy(workNote = if (ok) WorkNote.EXPORTED else WorkNote.EXPORT_FAILED, workAsk = false) }
+                }
+            }
+            Ev.WorkDelete -> s.works.getOrNull(s.workIndex)?.let { w ->
+                if (!s.workAsk) set { it.copy(workAsk = true, workNote = null) }
+                else scope.launch {
+                    worksStore?.delete(w.id)
+                    reloadWorks(s.workIndex, WorkNote.DELETED)
+                }
+            }
         }
     }
 
     // ============================================================================================ actions
 
     private fun returnScreen(s: BtUiState): Screen = when {
-        s.item != null -> Screen.PRACTICE
+        s.item != null -> if (s.mode == Mode.WATCH) Screen.WATCH else Screen.PRACTICE
         else -> Screen.COPYBOOK
     }
 
@@ -757,11 +845,82 @@ object BtController {
 
     private fun firstUnpracticed(items: List<Item>): Item? = items.firstOrNull { !_state.value.progress.of(it.id).practiced }
 
-    private fun openItem(item: Item) {
+    /** A cell, the start key, any character: the item opens in the mode used last. */
+    private fun openItem(item: Item) = if (_state.value.mode == Mode.WATCH) openWatch(item) else openWrite(item)
+
+    /** Watch (S21): the brush writes [item] by itself on a virtual sheet where the paper frame is. */
+    private fun openWatch(item: Item) {
         if (Content.glyph(item) == null) {
             BtLog.w("ITEM ${item.id}: no glyph")
             return
         }
+        val before = _state.value
+        if (before.mode != Mode.WATCH) savePrefs(before.prefs.copy(mode = Mode.WATCH.name))
+        updateProgress { it.copy(lastItem = item.id, lastStroke = 0) }
+        val set = Lessons.setOf(item)
+        // another item on the sheet that is up: the scene rebuilds, the read-outs start over
+        if (before.watching && before.item?.id != item.id) watchCmds.clear()
+        set { it.copy(item = item, stroke = 0, more = false, paperFull = false, watch = if (it.watching && it.item?.id != item.id) WatchFlow.fresh(it.watch) else it.watch, setIndex = set?.let { s -> Lessons.SETS.indexOf(s) } ?: it.setIndex) }
+        BtLog.i("ITEM watch ${item.id} school=${before.prefs.school}")
+        go(Screen.WATCH)
+    }
+
+    /** No paper frame yet (Watch straight from the copybook on a fresh install): the virtual desk, placed like S16 does. */
+    private fun ensureFrame() {
+        val s = _state.value
+        if (s.frame != null) return
+        val head = headProvider?.invoke()
+        if (s.desk != null) setDesk(s.desk)
+        else if (head != null) placeDesk(head.position, io.embodit.brushtip.domain.Compass.yawOf(Vec3(head.forward.x, 0f, head.forward.z)))
+        else placeDesk(Vec3(0f, 1.2f, 0f), 0f)
+        BtLog.i("DESK placed for Watch (no paper frame yet)")
+    }
+
+    /** The scene drains the transport commands once per frame (Watch keys and debug commands come the same way). */
+    fun takeWatchCmds(): List<WatchCmd> {
+        if (watchCmds.isEmpty()) return emptyList()
+        val out = ArrayList(watchCmds)
+        watchCmds.clear()
+        return out
+    }
+
+    /** The scene's read-outs (only when one changed). */
+    fun onWatchProgress(p: WatchProgress) {
+        val s = _state.value
+        if (!s.watching) return
+        val n = WatchFlow.report(s.watch, p)
+        if (n !== s.watch) set { it.copy(watch = n) }
+    }
+
+    /** The seal is whole: the tick, the item counts as watched, the sheet goes into the works (off the main thread). */
+    fun onWatchSheetDone(char: String, schoolId: String, itemId: String, argb: IntArray, sizePx: Int) {
+        sound.done()
+        if (!_state.value.progress.of(itemId).watched) updateProgress { it.with(itemId) { p -> p.copy(watched = true) } }
+        scope.launch {
+            val t0 = SystemClock.elapsedRealtime()
+            val entry = worksStore?.save(char, schoolId, argb, sizePx)
+            BtLog.i("WORKS sheet $char $schoolId saved=${entry?.id} in ${SystemClock.elapsedRealtime() - t0} ms")
+            if (entry != null) reloadWorks(0)
+        }
+    }
+
+    private fun reloadWorks(index: Int, note: WorkNote? = null) {
+        scope.launch {
+            val list = worksStore?.list() ?: emptyList()
+            set { it.copy(works = list, workIndex = index.coerceIn(0, (list.size - 1).coerceAtLeast(0)), workAsk = false, workNote = note) }
+        }
+    }
+
+    /** The picture of a saved sheet for S22. */
+    suspend fun workImage(entry: WorkEntry): androidx.compose.ui.graphics.ImageBitmap? = worksStore?.loadImage(entry, 640)
+
+    /** Write along (S09): the ghost brush over the user's paper. */
+    private fun openWrite(item: Item) {
+        if (Content.glyph(item) == null) {
+            BtLog.w("ITEM ${item.id}: no glyph")
+            return
+        }
+        if (_state.value.mode != Mode.WRITE) savePrefs(_state.value.prefs.copy(mode = Mode.WRITE.name))
         val set = Lessons.setOf(item)
         val p = _state.value.prefs
         // the basic-strokes set plays slow by default (design `content.sets[basics].defaultSpeed`), once per visit

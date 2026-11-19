@@ -101,6 +101,8 @@ internal fun WindowContent(state: BtUiState, onEvent: (Ev) -> Unit) {
         Screen.LOST -> LostPage(state, onEvent)
         Screen.NO_PERMISSION -> PermissionPage(state, onEvent)
         Screen.TRACE_IMAGE -> TracePage(state, onEvent)
+        Screen.WATCH -> WatchPage(state, onEvent)
+        Screen.WORKS -> WorksPage(state, onEvent)
     }
 }
 
@@ -352,7 +354,8 @@ private fun SetCells(state: BtUiState, onEvent: (Ev) -> Unit) {
     }
     val done = items.count { state.progress.of(it.id).practiced }
     Line(rs(R.string.practised_n, done, items.size), "practised_n", BtType.bodySmall, 1)
-    Key(rs(R.string.start_set), "start_set", KeyKind.PRIMARY, R.drawable.ic_play_arrow, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.StartSet) }
+    // v0.2: the start key says which mode the item opens in (the one used last)
+    Key(rs(if (state.mode == io.embodit.brushtip.domain.Mode.WATCH) R.string.start_watch else R.string.start_write), "start_set", KeyKind.PRIMARY, R.drawable.ic_play_arrow, modifier = Modifier.fillMaxWidth()) { onEvent(Ev.StartSet) }
 }
 
 @Composable
@@ -478,6 +481,8 @@ private fun MorePage(state: BtUiState, onEvent: (Ev) -> Unit) {
     val p = state.prefs
     Page(rs(R.string.more_title), leading = { BackKey("more_back") { onEvent(Ev.More(false)) } }, bottom = {
         Key(rs(R.string.prev_stroke), "prev", icon = R.drawable.ic_skip_previous, enabled = state.stroke > 0, modifier = Modifier.weight(1f)) { onEvent(Ev.Prev) }
+        // v0.2: the same item in Watch mode
+        state.item?.let { item -> Key(rs(R.string.to_watch), "to_watch", icon = R.drawable.ic_visibility, modifier = Modifier.weight(1f)) { onEvent(Ev.OpenIn(item, io.embodit.brushtip.domain.Mode.WATCH)) } }
         ForwardKey(state, rs(R.string.written_short), "written", icon = R.drawable.ic_check, modifier = Modifier.weight(1f)) { onEvent(Ev.Written) }
     }) {
         LabelRow(rs(R.string.speed), "speed") {
