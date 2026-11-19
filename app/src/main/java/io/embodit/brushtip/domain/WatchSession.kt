@@ -80,7 +80,10 @@ object WatchFlow {
  * raised for this sheet ([takeSaveRequest]). A replay or any backward move clears sheet and seal and arms the request
  * again.
  *
- * Not thread-safe: one thread steps it (the scene's frame loop).
+ * Threads: the player belongs to the thread that steps the timeline (the scene's frame loop). The ink may be laid by
+ * one other thread: that thread only calls `deposit(epoch, head, maxFrames)` with the two numbers the stepping thread
+ * read from the player, and never touches the player; [pending], [sealed] and [takeSaveRequest] may be read from the
+ * stepping thread meanwhile. The canvas has its own locks for the display tiles.
  */
 class WatchSession(
     val timeline: Timeline,
@@ -91,23 +94,25 @@ class WatchSession(
     autoplay: Boolean = true,
 ) {
     val player = PerformerPlayer(timeline, autoplay)
-    private var seenEpoch = player.inkEpoch
-    private var cursor = 0
+    @Volatile private var seenEpoch = player.inkEpoch
+    @Volatile private var cursor = 0
     private var sealShown = 0f
     private var saveArmed = true
-    private var savePending = false
+    @Volatile private var savePending = false
 
     /** Save requests raised so far (tests: exactly one per finished sheet). */
+    @Volatile
     var saveRequests = 0
         private set
 
     /** The print is whole on this sheet. */
+    @Volatile
     var sealed = false
         private set
 
     /** Timeline frames the canvas still has to catch up with. */
     val pending: Int
-        get() = if (player.inkEpoch != seenEpoch) player.head else player.head - cursor
+        get() = if (player.inkEpoch != seenEpoch) player.head else (player.head - cursor).coerceAtLeast(0)
 
     /** Frames deposited in this epoch. */
     val deposited: Int
@@ -117,8 +122,19 @@ class WatchSession(
 
     /** Deposits up to [maxFrames] waiting frames; returns how many are still waiting. */
     fun deposit(maxFrames: Int = SLICE): Int {
-        if (player.inkEpoch != seenEpoch) {
-            seenEpoch = player.inkEpoch
+        val left = deposit(player.inkEpoch, player.head, maxFrames)
+        player.inkTaken()
+        return left
+    }
+
+    /**
+     * The same for an ink thread: [epoch] and [head] are the player's `inkEpoch` and `head` as the stepping thread
+     * read them. One caller at a time.
+     */
+    @Synchronized
+    fun deposit(epoch: Int, head: Int, maxFrames: Int): Int {
+        if (epoch != seenEpoch) {
+            seenEpoch = epoch
             canvas.clear()
             cursor = 0
             sealShown = 0f
@@ -126,7 +142,7 @@ class WatchSession(
             saveArmed = true
             savePending = false
         }
-        val head = player.head
+        if (head <= cursor) return 0
         val until = minOf(head, cursor + max(1, maxFrames))
         val tl = timeline
         val dt = tl.dt.toFloat()
@@ -138,7 +154,6 @@ class WatchSession(
             if (i >= tl.sealFrom) sealK = (i + 1 - tl.sealFrom).toFloat() / (tl.size - tl.sealFrom)
         }
         cursor = until
-        player.inkTaken()
         if (!sealK.isNaN()) {
             val p = sealPrint(sealK)
             if (p != sealShown) {
@@ -159,7 +174,7 @@ class WatchSession(
                 saveRequests++
             }
         }
-        return player.head - cursor
+        return head - cursor
     }
 
     /** True once per finished sheet: the caller plays the tick and saves the work. */
@@ -198,7 +213,7 @@ class WatchSession(
 
     fun progress(): WatchProgress {
         val p = player
-        val done = p.done && sealed
+        val done = p.done && sealed && seenEpoch == p.inkEpoch
         return WatchProgress(p.playing, p.phase, p.currentStroke.coerceAtLeast(0), timeline.strokes.size, if (p.done) PerfSeg.DONE else timeline.segAt(p.currentIndex), done, p.stepDone)
     }
 
@@ -208,7 +223,7 @@ class WatchSession(
         const val SEAL_Z_MM = 86f
 
         /** Frames per [deposit] call while catching up. */
-        const val SLICE = 300
+        const val SLICE = 120
 
         /** The print comes up between 30 % and 70 % of the seal part (the stone lands at 0.58 in the sample). */
         fun sealPrint(k: Float): Float = ((k - 0.3f) / 0.4f).coerceIn(0f, 1f)

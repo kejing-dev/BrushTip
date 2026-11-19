@@ -47,6 +47,10 @@ a shot.
   `ui/scene/WatchScene.kt` (owned by BtScene, stepped from `render`; sheet tiles `InkPaperView`, solid `BrushView`,
   `assets/models/inkstone.glb` + `brushRest.glb`, scrub collider `watch:grab`), `ui/components/WatchPages.kt` (S21, S22,
   the Watch plate = third attachment `watchPlate`), strings in `values*/strings_watch.xml`.
+  Threads: play head, brush pose and view transform in the frame loop; ink deposit on `bt-ink` (one job at a time,
+  `WatchSession.deposit(epoch, head, max)`); tile textures on `bt-textures`; timeline / canvas build and the work's
+  snapshot + PNG on coroutine dispatchers. The emulator camera cannot look down at the desk: use `wview top`, or
+  `deskheight 14` for a desk shot (do not repeat it after a relaunch: the pref is kept and the slab adds up).
   Mode switch: `Prefs.mode` (WATCH default / WRITE, the one used last); `Ev.OpenIn(item, mode)` is [跟着写 ›] / [看示范].
 - Data: `app/src/main/assets/strokes/glyphs.json` (medians only) built by `tools/build_strokes.py`; licence notes in
   the file's `_conversion` / `_license` fields.

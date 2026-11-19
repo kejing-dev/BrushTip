@@ -118,7 +118,11 @@ internal class WatchScene(
     private var readyMs = 0L
     private var propsMs = 0L
     private var propsLoaded = 0
-    private var worstDepositMs = 0f
+    @Volatile private var worstDepositMs = 0f
+    @Volatile private var depositMsSum = 0.0
+    @Volatile private var depositFrames = 0L
+    private val inkBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val inkThread = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "bt-ink").apply { isDaemon = true } }
     private var sheets = 0
 
     val active: Boolean
@@ -154,11 +158,7 @@ internal class WatchScene(
             clockMs = now
             if (!frozen) se.advance(wall)
             // every newly passed frame goes into the canvas once; after a backward move the re-deposit runs in slices
-            val t0 = System.nanoTime()
-            var left = se.deposit(WatchSession.SLICE)
-            while (left > 0 && System.nanoTime() - t0 < DEPOSIT_BUDGET_NS) left = se.deposit(WatchSession.SLICE)
-            val ms = (System.nanoTime() - t0) / 1e6f
-            if (ms > worstDepositMs) worstDepositMs = ms
+            layInk(se)
             if (se.takeSaveRequest()) sheetDone(se, item, s.school)
             se.player.sample(frame)
             tip = P2(frame.x / 1000f, frame.z / 1000f)
@@ -205,6 +205,38 @@ internal class WatchScene(
             } else q.show(false)
         }
         return true
+    }
+
+    /**
+     * Ink off the main thread (a dwell's bleed ring costs milliseconds per timeline frame): the frame loop only reads
+     * the player's epoch and head and hands them to the ink thread, one job at a time; a job lays slices until it
+     * has caught up or 40 ms have passed, the next render frame continues.
+     */
+    private fun layInk(se: WatchSession) {
+        if (se.pending <= 0 || !inkBusy.compareAndSet(false, true)) return
+        val epoch = se.player.inkEpoch
+        val head = se.player.head
+        se.player.inkTaken()
+        inkThread.execute {
+            val t0 = System.nanoTime()
+            var frames = 0
+            try {
+                var left: Int
+                do {
+                    val before = se.deposited
+                    left = se.deposit(epoch, head, WatchSession.SLICE)
+                    frames += (se.deposited - before).coerceAtLeast(0)
+                } while (left > 0 && System.nanoTime() - t0 < INK_JOB_NS)
+            } catch (t: Throwable) {
+                BtLog.e("WATCH ink job failed: $t", t)
+            } finally {
+                val ms = (System.nanoTime() - t0) / 1e6f
+                depositMsSum += ms
+                depositFrames += frames
+                if (ms > worstDepositMs) worstDepositMs = ms
+                inkBusy.set(false)
+            }
+        }
     }
 
     /** The read-outs go to the controller only when one changed; the chart's play head at most ~6 times a second. */
@@ -263,6 +295,9 @@ internal class WatchScene(
         viewFor = null
         viewEye = null
         shownFrame = -1
+        worstDepositMs = 0f
+        depositMsSum = 0.0
+        depositFrames = 0L
         clockMs = 0L
         lastProgress = null
         curveStroke = -1
@@ -392,6 +427,12 @@ internal class WatchScene(
         if (depth < 6) runCatching { e.getChildren() }.getOrNull()?.forEach { opaque(it, depth + 1) }
     }
 
+    /** The scene goes away: the ink thread too. */
+    fun close() {
+        release("close")
+        inkThread.shutdown()
+    }
+
     fun release(why: String) {
         if (key == null) return
         val k = key
@@ -501,7 +542,7 @@ internal class WatchScene(
         fun n(v: Float, d: Int = 2) = String.format(java.util.Locale.US, "%.${d}f", v)
         return listOf(
             "DUMP watch key=$key phase=${p.phase} stroke=${p.currentStroke + 1}/${se.timeline.strokes.size} seg=${se.timeline.segAt(p.currentIndex).id} frame=${p.head}/${se.timeline.size} playing=${p.playing} speed=${p.speed} scrubbing=${p.scrubbing} done=${p.done} sealed=${se.sealed} pending=${se.pending}",
-            "DUMP watch ink load=${n(se.canvas.inkLoad)} inkPx=${se.canvas.inkPixelCount()} sealPx=${se.canvas.sealPixelCount()} stamps=${se.canvas.stampCount} uploads=${iv?.uploads ?: 0} worstBatch=${n(iv?.worstBatchMs ?: 0f, 1)}ms worstDeposit=${n(worstDepositMs, 1)}ms tilesReady=${iv?.ready} saves=${se.saveRequests}",
+            "DUMP watch ink load=${n(se.canvas.inkLoad)} inkPx=${se.canvas.inkPixelCount()} sealPx=${se.canvas.sealPixelCount()} stamps=${se.canvas.stampCount} uploads=${iv?.uploads ?: 0} worstBatch=${n(iv?.worstBatchMs ?: 0f, 1)}ms worstInkJob=${n(worstDepositMs, 1)}ms (ink thread) inkPerTimelineFrame=${n(if (depositFrames > 0) (depositMsSum / depositFrames).toFloat() else 0f, 3)}ms tilesReady=${iv?.ready} saves=${se.saveRequests}",
             "DUMP watch view=${views.view.id} t=${n(views.progress)} root=${BtLog.pos(vp?.position)} scale=${n(vp?.scale ?: 1f)} tip=(${n(frame.x, 1)}, ${n(frame.z, 1)}) h=${n(frame.h, 1)} p=${n(frame.p)} lean=${n(frame.lean, 0)} props=$propsLoaded/2",
             "DUMP watch firstUse timeline=${timelineMs}ms canvas=${canvasMs}ms entities=${buildMs}ms ready=${readyMs}ms props=${propsMs}ms sheets=$sheets",
         )
@@ -514,7 +555,7 @@ internal class WatchScene(
         private const val TILES_UP_M = 0.0004f
         private const val NUMBERS_UP_M = 0.0012f
         private const val GRAB_UP_M = 0.16f
-        private const val DEPOSIT_BUDGET_NS = 8_000_000L
+        private const val INK_JOB_NS = 40_000_000L
         private const val WINDOW_DIST_M = 1.75f
 
         /** The ink pool right of the sheet (paper mm; mirrored for the left hand) and the tip of the brush lying on its rest. */
@@ -524,8 +565,8 @@ internal class WatchScene(
         const val REST_Z_MM = -165.0
         const val REST_Y_MM = 50.0
 
-        /** The pool is in the back 3 cm of the stone: the stone's centre is this far towards the writer from the pool. */
-        private const val STONE_POOL_BACK_MM = 31f
+        /** This model's hollow is in the middle of the stone: the tip dips a little behind its centre. */
+        private const val STONE_POOL_BACK_MM = 8f
 
         /** The rest sits under the shaft, this far from the tip. */
         private const val REST_UNDER_MM = 95f

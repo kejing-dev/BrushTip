@@ -336,7 +336,7 @@ class BtScene {
         runCatching { strokePlate?.release() }
         runCatching { hintPlate?.release() }
         listOf(gridQuad, importQuad, outlineQuad, compareQuad, inkQuad).forEach { runCatching { it?.destroy() } }
-        runCatching { watch?.release("detach") }
+        runCatching { watch?.close() }
         watch = null
         runCatching { ribbon?.destroy() }
         runCatching { brush?.destroy() }
