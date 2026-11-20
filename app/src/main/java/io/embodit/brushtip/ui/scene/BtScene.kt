@@ -543,10 +543,10 @@ class BtScene {
             BtLog.i(BtLog.f("FRAME welcome sheet clear of window (pitch=%.0f), kept", est.pitchDeg))
             return cur
         }
-        val (f, off) = WindowFootprint.placeWelcome(est, pose.position, headYaw(pose), hand, KEY_W_MM, KEY_H_MM)
+        val (f, spot) = WindowFootprint.placeWelcome(est, pose.position, headYaw(pose), hand, KEY_W_MM, KEY_H_MM)
         welcomeFrame = f
-        val gap = est?.let { WindowFootprint.sideGapDeg(it, WindowFootprint.subjectPoints(f, hand, KEY_W_MM, KEY_H_MM)) }
-        BtLog.i(BtLog.f("FRAME welcome sheet at %s off=%.0f window=%s pitch=%s sideGap=%s", BtLog.pos(f.pose.center), off, if (est != null) "est" else "none", est?.let { BtLog.f("%.0f", it.pitchDeg) } ?: "-", gap?.let { BtLog.f("%.1f", it) } ?: "-"))
+        val clear = est?.let { !WindowFootprint.overlaps(it, WindowFootprint.subjectPoints(f, hand, KEY_W_MM, KEY_H_MM)) }
+        BtLog.i(BtLog.f("FRAME welcome sheet at %s dist=%.2f down=%.0f turn=%.0f window=%s pitch=%s clear=%s", BtLog.pos(f.pose.center), spot.distM, spot.downDeg, spot.turnDeg, if (est != null) "est" else "none", est?.let { BtLog.f("%.0f", it.pitchDeg) } ?: "-", clear))
         return f
     }
 

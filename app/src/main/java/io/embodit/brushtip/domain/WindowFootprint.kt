@@ -13,10 +13,12 @@ import kotlin.math.sin
  * The system opens a Planar window on the line of sight at the moment of the open, pitch included, about 1.75 m out,
  * its face square to that line (native-window-move §4 / §7.9). SDK 6.1 gives no window pose and no way to set one, and
  * since v0.2.1 the window opens at once whatever the head does (no LevelGate). So the subject moves instead: the S01
- * sheet with its ghost brush, and the panel key, are placed clear of the window's estimated footprint, at least
- * [MARGIN_DEG] off its side edges (or [V_MARGIN_DEG] clear of its top / bottom incl. the system controls under it).
+ * sheet with its ghost brush tip, and the panel key, are placed clear of the window's estimated footprint, at least
+ * [MARGIN_DEG] off its side edges or [V_MARGIN_DEG] clear of its top / bottom (system controls under it included).
+ * Profile D9 再补: never thrown to the side — straight ahead for opens from level to 15° down (default spot low and
+ * near), lower / nearer first below that, a turn of at most 30° only as a last resort.
  *
- * Pure: an estimate from the head pose at the open, angular overlap tests, and the smallest yaw offset that clears.
+ * Pure: an estimate from the head pose at the open, angular overlap tests, and the spot search.
  */
 object WindowFootprint {
     /** Window centre distance along the line of sight (native-window-move §4, simulator-measured). */
@@ -113,51 +115,47 @@ object WindowFootprint {
         return max(b.uMin - e.halfWDeg, -e.halfWDeg - b.uMax)
     }
 
-    /**
-     * The smallest yaw offset (deg, Compass: + = to the user's left) for a subject built by [pointsAt] that clears the
-     * window: 0 if it already does, else the first of ±1°, ±2°, … (the [preferSign] side first at each step) up to
-     * [maxDeg]. Returns [maxDeg] * [preferSign] if nothing clears (cannot happen for a sane subject).
-     */
-    fun clearOffset(e: Est, preferSign: Float, maxDeg: Float = 100f, pointsAt: (Float) -> List<Vec3>): Float {
-        if (!overlaps(e, pointsAt(0f))) return 0f
-        val s = if (preferSign < 0f) -1f else 1f
-        var a = 1f
-        while (a <= maxDeg) {
-            if (!overlaps(e, pointsAt(a * s))) return a * s
-            if (!overlaps(e, pointsAt(-a * s))) return -a * s
-            a += 1f
-        }
-        return maxDeg * s
-    }
-
-    /** Which side the subject moves to: away from the writing hand (where the panel key already sits on the sheet). */
-    fun awaySign(hand: Hand): Float = if (hand == Hand.RIGHT) 1f else -1f
-
     // ------------------------------------------------------------------------------------------- S01 subject
 
-    /** S01 sheet: 20 x 20 cm, 0.6 m out, 20° below the eyes (design `startupScreen`). */
+    /**
+     * Placement around the head (profile D9 再补, 2026-11-19 总控): opened anywhere from looking up to [STAY_PITCH_DEG]
+     * down, the subject stays straight ahead at its default spot, which is low and near enough to leave the window's
+     * lower edge (controls included) clear at that pitch. Opened lower than that, it moves down / nearer first and turns
+     * aside only as a last resort, never more than [MAX_TURN_DEG].
+     */
+    data class Spot(val distM: Float, val downDeg: Float, val turnDeg: Float) {
+        /** Metres below the eyes. */
+        val dropM: Float
+            get() = distM * kotlin.math.tan(Math.toRadians(downDeg.toDouble())).toFloat()
+    }
+
+    const val STAY_PITCH_DEG = -15f
+    const val MAX_TURN_DEG = 30f
+
+    /** Default S01 sheet (centre): 0.45 m out, 45° below the eyes — a desk in front of a seated writer (design `startupScreen` was 0.6 m / 20°, which a level window's lower edge covers). */
+    val DEFAULT_SPOT = Spot(0.45f, 45f, 0f)
+
+    /** What the lower / nearer search may use, nearest last; how far down it may go. */
+    private val DISTS = floatArrayOf(0.45f, 0.40f, 0.35f)
+    const val MAX_DOWN_DEG = 62f
+
     const val WELCOME_MM = 200f
-    const val WELCOME_DIST_M = 0.6f
-    const val WELCOME_DOWN_DEG = 20f
 
-    /** The ghost brush (270 mm tip + shaft, BrushGeometry.TOTAL_LEN) writes in the 176 mm S01 cell, inside the 200 mm sheet: the box is the sheet raised 0.28 m. */
-    const val BRUSH_UP_M = 0.28f
-    const val BRUSH_OUT_M = 0f
+    /** The ghost brush's tip (45 mm) plus hover and the lower shaft: the part that must never be under the window. */
+    const val BRUSH_UP_M = 0.08f
 
-    /** The S01 sheet placed from [eye] at Compass yaw [yawDeg] (yaw only, faces the eye). */
-    fun welcomeFrame(eye: Vec3, yawDeg: Float): PaperFrame {
-        val dir = Compass.dirOfYaw(yawDeg)
-        val d = WELCOME_DIST_M
-        val down = sin(Math.toRadians(WELCOME_DOWN_DEG.toDouble())).toFloat() * d
-        val c = Vec3(eye.x + dir.x * d * 0.94f, eye.y - down, eye.z + dir.z * d * 0.94f)
+    /** The S01 sheet placed from [eye] at Compass yaw [yawDeg] + spot (yaw only, faces the eye). */
+    fun welcomeFrame(eye: Vec3, yawDeg: Float, spot: Spot = DEFAULT_SPOT): PaperFrame {
+        val dir = Compass.dirOfYaw(yawDeg + spot.turnDeg)
+        val c = Vec3(eye.x + dir.x * spot.distM, eye.y - spot.dropM, eye.z + dir.z * spot.distM)
         return PaperFrame(PaperPose(c, yawOf(P2(dir.x, dir.z))), WELCOME_MM, WELCOME_MM, 0f, virtual = true)
     }
 
-    /** Box corners of a sheet and the brush above it, plus the panel key next to it (both are the S01 subject). */
+    /** Box corners of a sheet and the brush tip above it, plus the panel key next to it (both are the S01 subject). */
     fun subjectPoints(f: PaperFrame, hand: Hand, keyWmm: Float, keyHmm: Float): List<Vec3> {
-        val hw = f.widthMm / 2 + BRUSH_OUT_M * 1000f
-        val hh = f.heightMm / 2 + BRUSH_OUT_M * 1000f
-        val out = ArrayList<Vec3>(16)
+        val hw = f.widthMm / 2
+        val hh = f.heightMm / 2
+        val out = ArrayList<Vec3>(12)
         for (x in listOf(-hw, hw)) for (y in listOf(-hh, hh)) for (up in listOf(0f, BRUSH_UP_M * 1000f)) out += f.toWorld(Mm(x, y), up)
         out += keyPoints(f, hand, keyWmm, keyHmm)
         return out
@@ -175,23 +173,40 @@ object WindowFootprint {
     }
 
     /**
-     * Where the S01 sheet goes from [eye] / [headYawDeg] with a window opened as [e] (null: no estimate, straight
-     * ahead): straight ahead when that is clear, else turned aside by the smallest yaw that clears, away from the writing
-     * hand first. Returns the sheet and the yaw offset used.
+     * Where a subject goes for a window opened as [e] (null: no estimate yet → the default spot). The default when it is
+     * clear (always so for opens from [STAY_PITCH_DEG] up); else the least-lowered spot that clears (nearest first among
+     * equals); else the same with a turn of up to [MAX_TURN_DEG], away from the writing hand first; else the last tried
+     * (lowest, nearest, turned furthest) as the best effort.
      */
-    fun placeWelcome(e: Est?, eye: Vec3, headYawDeg: Float, hand: Hand, keyWmm: Float, keyHmm: Float): Pair<PaperFrame, Float> {
-        if (e == null) return welcomeFrame(eye, headYawDeg) to 0f
-        val off = clearOffset(e, awaySign(hand)) { a -> subjectPoints(welcomeFrame(eye, headYawDeg + a), hand, keyWmm, keyHmm) }
-        return welcomeFrame(eye, headYawDeg + off) to off
+    fun chooseSpot(e: Est?, preferSign: Float, pointsAt: (Spot) -> List<Vec3>): Spot {
+        if (e == null || !overlaps(e, pointsAt(DEFAULT_SPOT))) return DEFAULT_SPOT
+        val s = if (preferSign < 0f) -1f else 1f
+        val turns = ArrayList<Float>().apply { add(0f); var t = 5f; while (t <= MAX_TURN_DEG) { add(t * s); add(-t * s); t += 5f } }
+        for (turn in turns) {
+            var down = DEFAULT_SPOT.downDeg
+            while (down <= MAX_DOWN_DEG) {
+                for (d in DISTS) {
+                    val spot = Spot(d, down, turn)
+                    if (!overlaps(e, pointsAt(spot))) return spot
+                }
+                down += 1f
+            }
+        }
+        return Spot(DISTS.last(), MAX_DOWN_DEG, MAX_TURN_DEG * s)
     }
 
-    /** The free-standing key (no sheet yet): 0.55 m out, 0.31 m down, turned aside if the window covers it. */
-    const val KEY_AHEAD_M = 0.55f
-    const val KEY_DOWN_M = 0.31f
+    /** Which side a turn goes to: away from the writing hand (where the panel key already sits on the sheet). */
+    fun awaySign(hand: Hand): Float = if (hand == Hand.RIGHT) 1f else -1f
 
-    fun freeKeyAt(eye: Vec3, yawDeg: Float): Vec3 {
-        val dir = Compass.dirOfYaw(yawDeg)
-        return Vec3(eye.x + dir.x * KEY_AHEAD_M, eye.y - KEY_DOWN_M, eye.z + dir.z * KEY_AHEAD_M)
+    fun placeWelcome(e: Est?, eye: Vec3, headYawDeg: Float, hand: Hand, keyWmm: Float, keyHmm: Float): Pair<PaperFrame, Spot> {
+        val spot = chooseSpot(e, awaySign(hand)) { sp -> subjectPoints(welcomeFrame(eye, headYawDeg, sp), hand, keyWmm, keyHmm) }
+        return welcomeFrame(eye, headYawDeg, spot) to spot
+    }
+
+    /** The free-standing key (no sheet yet) at a spot (its centre). */
+    fun freeKeyAt(eye: Vec3, yawDeg: Float, spot: Spot = DEFAULT_SPOT): Vec3 {
+        val dir = Compass.dirOfYaw(yawDeg + spot.turnDeg)
+        return Vec3(eye.x + dir.x * spot.distM, eye.y - spot.dropM, eye.z + dir.z * spot.distM)
     }
 
     /** Corners of a free-standing key plate (upright, facing [eye]) centred at [at]. */
@@ -204,9 +219,8 @@ object WindowFootprint {
     }
 
     fun placeFreeKey(e: Est?, eye: Vec3, headYawDeg: Float, hand: Hand, keyWm: Float, keyHm: Float): Vec3 {
-        if (e == null) return freeKeyAt(eye, headYawDeg)
-        val off = clearOffset(e, awaySign(hand)) { a -> freeKeyAt(eye, headYawDeg + a).let { freeKeyPoints(eye, it, keyWm, keyHm) } }
-        return freeKeyAt(eye, headYawDeg + off)
+        val spot = chooseSpot(e, awaySign(hand)) { sp -> freeKeyPoints(eye, freeKeyAt(eye, headYawDeg, sp), keyWm, keyHm) }
+        return freeKeyAt(eye, headYawDeg, spot)
     }
 
     private fun deg(r: Float): Float = Math.toDegrees(r.toDouble()).toFloat()
