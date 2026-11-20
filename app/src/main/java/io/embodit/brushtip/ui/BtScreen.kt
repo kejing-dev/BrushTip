@@ -156,6 +156,9 @@ private fun BtStage(state: BtUiState, scene: BtScene) {
             AttachmentPanel(BtScene.WATCH_PLATE) {
                 PlateRoot(scene, BtScene.WATCH_PLATE) { BtTheme { WatchPlate(if (StageUi.watchShown) state else null) } }
             }
+            AttachmentPanel(BtScene.KEY_PLATE) {
+                PlateRoot(scene, BtScene.KEY_PLATE) { BtTheme { PanelKeyPlate(StageUi.keyShown) } }
+            }
             AttachmentPanel(BtScene.HINT_PLATE) {
                 PlateRoot(scene, BtScene.HINT_PLATE) { BtTheme { HintPlate(if (StageUi.hintShown) state else null) } }
             }
@@ -200,7 +203,7 @@ private fun PlateRoot(scene: BtScene, id: String, content: @Composable () -> Uni
 }
 
 /**
- * 笔旁牌 (design `strokePlate`): the current stroke + [叫回面板] on top, [再看一遍] [暂停 / 继续] [下一笔] below; reads the
+ * 笔旁牌 (design `strokePlate`): the current stroke on top, [再看一遍] [暂停 / 继续] [下一笔] below; reads the
  * same state as the practice page (D38). Opaque dark plate (design `material`).
  */
 @Composable
@@ -217,7 +220,6 @@ private fun StrokePlate(state: BtUiState?) {
                 Text(if (practising) strokeLabel(state) else if (state.screen == Screen.DONE) state.item?.let { rs(R.string.done_title, it.ch) } ?: "" else state.item?.let { rs(R.string.plate_item, it.ch) } ?: "", style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 2, modifier = Modifier.weight(1f).probe("plate_label"), onTextLayout = fits("plate/label"))
                 // v0.2: back to Watch for the same item
                 if (practising) state.item?.let { item -> io.embodit.brushtip.ui.components.IconKey(R.drawable.ic_visibility, rs(R.string.to_watch), "plate_watch") { onEvent(Ev.OpenIn(item, io.embodit.brushtip.domain.Mode.WATCH)) } }
-                Key(rs(if (WindowCtl.open) R.string.recall_panel else R.string.open_panel), "plate_recall", height = 64.dp) { if (WindowCtl.open) WindowCtl.recall("plate") else WindowCtl.reopen("plate") }
             }
             if (practising) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
@@ -231,7 +233,24 @@ private fun StrokePlate(state: BtUiState?) {
     }
 }
 
-/** 提示牌 (design `stagePlate`): one sentence; an [打开面板] key while the window is closed. */
+/**
+ * 面板键 (v0.2.1, gate C): one key that opens / hides the main window, on the desk by the paper. Always there once the
+ * head is tracked; the window itself is moved with the system caption bar under it (hand, ray, eye + pinch).
+ */
+@Composable
+private fun PanelKeyPlate(shown: Boolean) {
+    Box(
+        Modifier.size(io.embodit.brushtip.domain.PanelToggle.KEY_W_DP.dp, io.embodit.brushtip.domain.PanelToggle.KEY_H_DP.dp).clip(RoundedCornerShape(20.dp)).background(BtColors.PlateInk).padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!shown) return@Box
+        CompositionLocalProvider(LocalOnDark provides true) {
+            Key(rs(if (WindowCtl.open) R.string.hide_panel else R.string.open_panel), "panel_key", icon = R.drawable.ic_web_asset, height = 64.dp, modifier = Modifier.fillMaxWidth()) { WindowCtl.toggle("key") }
+        }
+    }
+}
+
+/** 提示牌 (design `stagePlate`): one sentence. */
 @Composable
 private fun HintPlate(state: BtUiState?) {
     Row(
@@ -240,7 +259,6 @@ private fun HintPlate(state: BtUiState?) {
     ) {
         if (state == null) return@Row
         val text = when (StageUi.hint) {
-            HintMode.LEVEL -> rs(R.string.look_level)
             HintMode.LOOK_AHEAD -> rs(R.string.look_ahead_still)
             HintMode.LOADING -> rs(R.string.loading)
             HintMode.FIND_DESK -> rs(R.string.find_desk)
@@ -248,7 +266,6 @@ private fun HintPlate(state: BtUiState?) {
             HintMode.NONE -> ""
         }
         Text(text, style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 3, modifier = Modifier.weight(1f).probe("hint_text"), onTextLayout = fits("plate/hint"))
-        if (StageUi.chip) CompositionLocalProvider(LocalOnDark provides true) { Key(rs(R.string.open_panel), "hint_open", height = 64.dp) { WindowCtl.reopen("hint") } }
     }
 }
 

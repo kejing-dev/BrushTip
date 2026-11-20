@@ -35,7 +35,7 @@ import java.util.Locale
 /**
  * Debug builds only (design `stateModel.qaDebugCommands`). Every command goes through the same events as the window and
  * plate keys ([BtController.onEvent]) or feeds the same inputs as the hardware (a synthetic desk plane, the drop / corner
- * taps along a ray, the thumbstick, the head pitch): no command writes app state behind the state machine's back
+ * taps along a ray, the thumbstick): no command writes app state behind the state machine's back
  * (factory rule 2026-10-29). Usage and the screenshot list: AGENTS.md.
  *
  *   adb shell "am broadcast -a io.embodit.brushtip.DEBUG -p io.embodit.brushtip --es cmd 'item 永 2'"
@@ -142,9 +142,10 @@ object DebugCommands {
             "desktome" -> ev(Ev.DeskToMe)
             "continue" -> ev(Ev.DeskContinue)
             "still" -> ev(Ev.PaperStill)
-            "pitch" -> {
-                scene()?.debugPitch = if (arg == "off" || arg.isEmpty()) null else arg.toFloatOrNull()
-                "pitch override=${scene()?.debugPitch}"
+            // the panel key (v0.2.1): the same call as the key on the desk
+            "panel" -> {
+                WindowCtl.toggle("debug")
+                "panel window=${WindowCtl.panelState}"
             }
             "trigger" -> scene()?.debugTrigger() ?: "no scene"
             "probe" -> Probe.controlsOf(arg.ifEmpty { "window" }).entries.joinToString(" ") { (k, b) -> String.format(Locale.US, "%s@%.0f,%.0f(%.0fx%.0f)", k, b.cx, b.cy, b.w, b.h) } + " size=${Probe.sizeOf(arg.ifEmpty { "window" })}"
@@ -316,7 +317,7 @@ object DebugCommands {
     private fun dump(): String {
         val lines = ArrayList<String>()
         lines += "DUMP state ${BtController.state.value.line()}"
-        lines += "DUMP window=${WindowCtl.panelState} levelHint=${WindowCtl.levelHint}"
+        lines += "DUMP window=${WindowCtl.panelState} open=${WindowCtl.open}"
         scene()?.dumpLines()?.let { lines += it }
         lines.forEach { BtLog.i(it) }
         return "${lines.size} lines"

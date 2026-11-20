@@ -52,7 +52,6 @@ import io.embodit.brushtip.ui.scene.BtScene
 import io.embodit.brushtip.ui.scene.WatchUi
 import io.embodit.brushtip.ui.theme.BtColors
 import io.embodit.brushtip.ui.theme.BtType
-import io.embodit.brushtip.ui.window.WindowCtl
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -179,7 +178,7 @@ private fun CurveChart(curve: PerfCurve, fraction: Float) {
 // ================================================================================================= Watch plate
 
 /**
- * The plate by the Watch sheet (ink-brush design `edgeCard`, dark plate style): what is being written + [叫回面板],
+ * The plate by the Watch sheet (ink-brush design `edgeCard`, dark plate style): what is being written,
  * then ⏮ ▶/⏸ ⏭ [1×] [视角]. After the seal the middle key is [重播]. Every key sends an `Ev`.
  */
 @Composable
@@ -198,7 +197,6 @@ internal fun WatchPlate(state: BtUiState?) {
                     Text(rs(R.string.watch_plate_label, itemLabel(item, state)), style = BtType.bodySmall, color = BtColors.PlateText, maxLines = 1, onTextLayout = fits("plate/watch_label"))
                     Text(rs(R.string.watch_plate_drag), style = BtType.label, color = BtColors.CardInkDim, maxLines = 2, onTextLayout = fits("plate/watch_drag"))
                 }
-                Key(rs(if (WindowCtl.open) R.string.recall_panel else R.string.open_panel), "wplate_recall", height = 64.dp) { if (WindowCtl.open) WindowCtl.recall("plate") else WindowCtl.reopen("plate") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) {
                 IconKey(R.drawable.ic_skip_previous, rs(R.string.watch_prev), "wplate_prev") { onEvent(Ev.Watch(WatchCmd.Prev)) }

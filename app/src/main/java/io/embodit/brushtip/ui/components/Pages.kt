@@ -781,7 +781,7 @@ private fun SourcesPage(onEvent: (Ev) -> Unit) {
 @Composable
 private fun HowToPage(onEvent: (Ev) -> Unit) {
     Page(rs(R.string.how_to_title), leading = { BackKey("howto_back") { onEvent(Ev.SettingsSub(null)) } }, trailing = { QuitKey("quit_h", onEvent) }) {
-        listOf(R.string.how_to_press to R.drawable.ic_check, R.string.how_to_drop to R.drawable.ic_crop_free, R.string.how_to_corner to R.drawable.ic_open_with, R.string.how_to_write to R.drawable.ic_brush, R.string.how_to_panel to R.drawable.ic_center_focus_strong).forEachIndexed { i, (t, ic) ->
+        listOf(R.string.how_to_press to R.drawable.ic_check, R.string.how_to_drop to R.drawable.ic_crop_free, R.string.how_to_corner to R.drawable.ic_open_with, R.string.how_to_write to R.drawable.ic_brush, R.string.how_to_panel to R.drawable.ic_web_asset).forEachIndexed { i, (t, ic) ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(painter = painterResource(ic), contentDescription = null, modifier = Modifier.size(24.dp), tint = PicoTheme.colorScheme.labelPrimary)
                 Line(rs(t), "how_to_$i", BtType.bodySmall, 3, modifier = Modifier.weight(1f))
@@ -926,7 +926,3 @@ private fun PermissionPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         }
     }
 }
-
-/** Shown on the plates when the window was closed by the user (design M8: the window can always be called back). */
-@Composable
-internal fun OpenPanelKey(onClick: () -> Unit) = Key(rs(R.string.open_panel), "open_panel", icon = R.drawable.ic_center_focus_strong, onClick = onClick)

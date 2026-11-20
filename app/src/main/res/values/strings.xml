@@ -142,8 +142,8 @@
     <string name="set_sound">Sound and general</string>
     <string name="set_howto">How to use</string>
     <string name="recall">Bring the panel back in front</string>
-    <string name="recall_panel">Panel back</string>
     <string name="open_panel">Open panel</string>
+    <string name="hide_panel">Hide panel</string>
     <string name="quit">Quit app</string>
     <string name="cell_size">Grid cell %1$d mm</string>
     <string name="cell_shrunk">Cells too big for two on this sheet. Made them smaller.</string>
@@ -178,7 +178,7 @@
     <string name="how_to_drop">Drop the frame: look at your paper, pinch · Controller: point at the paper, pull the trigger</string>
     <string name="how_to_corner">Corners: pinch a corner and drag it to the paper corner · Controller: drag with the ray, stick turns the frame</string>
     <string name="how_to_write">Write: watch the ghost brush finish a stroke, write it in the amber cell with your brush, tap Next stroke</string>
-    <string name="how_to_panel">Move the panel with the dot under the window. Lost it? Tap Panel back on the stroke plate.</string>
+    <string name="how_to_panel">Open or hide the panel with the Panel key on the desk. Move it with the dot under the window.</string>
 
     <!-- S14 -->
     <string name="clear_q">Clear your practice progress?</string>
@@ -227,7 +227,6 @@
 
     <!-- plates -->
     <string name="plate_item">%1$s · open Practice when ready</string>
-    <string name="look_level">Look straight ahead, the panel is coming</string>
     <string name="lang_switch">中文</string>
     <string name="sources">Sources</string>
     <string name="sources_title">Where the copybooks come from</string>

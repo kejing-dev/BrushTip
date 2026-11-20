@@ -2,7 +2,6 @@ package io.embodit.brushtip.ui.window
 
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +24,7 @@ import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import io.embodit.brushtip.R
-import io.embodit.brushtip.domain.LevelGate
+import io.embodit.brushtip.domain.PanelToggle
 import io.embodit.brushtip.platform.BtLog
 import io.embodit.brushtip.ui.BtController
 import io.embodit.brushtip.ui.Ev
@@ -43,9 +42,13 @@ const val PANEL_ID = "ControlPanel"
 const val PANEL_TAG = "main"
 
 /**
- * The main window's state shared by the Stage and the window (one process, native-window-move §3.4). Every open goes
- * through the [LevelGate] (D9, §7.9): the user mostly looks down at the paper, and the system opens a Planar window
- * square to the line of sight, pitch included (design `container.notes`). Main thread only.
+ * The main window's state shared by the Stage and the window (one process, native-window-move §3.4).
+ *
+ * v0.2.1 (gate C, user on the headset: "不要这样设计模式，抬头看前方出现UI，太愚蠢，而是一个按钮打开面板，然后可以拖动这个面板";
+ * profile D10 re-offence): the window no longer waits for a level head. It opens at once when the Stage starts, and the
+ * panel key on the desk ([PanelToggle], always shown) opens / hides it. Hiding = the system minimise, so the window
+ * comes back where the user dragged it with the system caption bar (hand, ray, eye + pinch). Head pose is never a
+ * condition for showing or hiding it. Main thread only.
  */
 object WindowCtl {
     var panelState by mutableStateOf("never")
@@ -61,99 +64,78 @@ object WindowCtl {
 
     private val main = Handler(Looper.getMainLooper())
     private var recallPending = false
-    private var askedAtMs = 0L
-    private val gate = LevelGate()
-    private var lastStepMs = 0L
 
-    /** The Stage's "平视前方 / Look level ahead" hint: an open waits and the head is not level. */
-    var levelHint by mutableStateOf(false)
-        private set
-
-    /** Head position and yaw when the window last opened (it opens on that line of sight). */
+    /**
+     * Head position and yaw when the window last opened fresh (the system opens it on that line of sight); only an
+     * estimate for the brush-over-window opacity rule. Null after a restore (it may have been dragged) or before the head
+     * was tracked.
+     */
     var openedHead: io.embodit.brushtip.domain.Vec3? = null
         private set
     var openedYaw: Float? = null
         private set
-    private var stepHead: io.embodit.brushtip.domain.Vec3? = null
-    private var stepYaw: Float? = null
+    private var lastHead: io.embodit.brushtip.domain.Vec3? = null
+    private var lastYaw: Float? = null
+    private var estimateWanted = false
 
     val open: Boolean
-        get() = panelState != "never" && panelState != "ON_DESTROY" && panelState != "ON_STOP"
+        get() = PanelToggle.isOpen(panelState)
 
-    val waiting: Boolean
-        get() = gate.waiting
-
-    /** The plates show "打开面板" while the window is closed / minimised by the user, or never came up within 8 s. */
-    fun chipWanted(now: Long): Boolean =
-        if (gate.waiting || recallPending) false
-        else when (panelState) {
-            "ON_DESTROY", "ON_STOP" -> true
-            "never" -> askedAtMs > 0 && now - askedAtMs > 8000
-            else -> false
+    /**
+     * One Stage frame: the latest valid head pose, only remembered for the window-position estimate above. It never
+     * opens, closes or holds back the window.
+     */
+    fun noteHead(head: io.embodit.brushtip.domain.Vec3?, yawDeg: Float?) {
+        if (head == null || yawDeg == null) return
+        lastHead = head
+        lastYaw = yawDeg
+        if (estimateWanted && open) {
+            estimateWanted = false
+            openedHead = head
+            openedYaw = yawDeg
         }
+    }
 
+    /** Opens the window now (Stage start, BACK with the window closed, the panel key). No head-pose condition. */
     fun openWindow(why: String) {
-        val now = SystemClock.elapsedRealtime()
-        BtLog.i("WINDOW ask why=$why state=$panelState (opens when the head is level)")
-        gate.ask(why, now)
-        main.removeCallbacks(watchdog)
-        main.postDelayed(watchdog, WATCHDOG_MS)
-    }
-
-    /** One Stage frame: [pitchDeg] head pitch (+ up), null while the head pose is not valid yet. */
-    fun stepGate(now: Long, pitchDeg: Float?, head: io.embodit.brushtip.domain.Vec3? = null, yawDeg: Float? = null) {
-        lastStepMs = now
-        stepHead = head
-        stepYaw = yawDeg
-        if (!gate.waiting) {
-            if (levelHint) levelHint = false
-            return
-        }
-        val hint = gate.hintWanted(pitchDeg)
-        if (hint != levelHint) {
-            levelHint = hint
-            BtLog.i(String.format(java.util.Locale.US, "GATE hint=%s pitch=%.1f waited=%d ms", hint, pitchDeg ?: Float.NaN, gate.waitedMs(now)))
-        }
-        val why = gate.step(now, pitchDeg) ?: return
-        levelHint = false
-        BtLog.i(String.format(java.util.Locale.US, "GATE level ok pitch=%.1f yaw=%.1f -> open", pitchDeg ?: Float.NaN, yawDeg ?: Float.NaN))
-        openNow(why)
-    }
-
-    private val watchdog =
-        object : Runnable {
-            override fun run() {
-                if (!gate.waiting) return
-                val now = SystemClock.elapsedRealtime()
-                val stalled = if (lastStepMs == 0L) gate.waitedMs(now) > FIRST_FRAME_MS else now - lastStepMs > WATCHDOG_MS
-                if (stalled) {
-                    val why = gate.pending ?: return
-                    gate.cancel()
-                    levelHint = false
-                    openNow("$why/noframes")
-                } else main.postDelayed(this, WATCHDOG_MS)
-            }
-        }
-
-    private fun openNow(why: String) {
         val nav = navigator ?: return BtLog.w("WINDOW open why=$why: no navigator")
-        askedAtMs = SystemClock.elapsedRealtime()
-        openedHead = if (why.endsWith("/nohead") || why.endsWith("/noframes")) null else stepHead
-        openedYaw = if (openedHead == null) null else stepYaw
+        openedHead = lastHead
+        openedYaw = lastYaw
+        estimateWanted = lastHead == null
         BtLog.i("WINDOW open why=$why state=$panelState yaw=${openedYaw?.let { "%.1f".format(java.util.Locale.US, it) }}")
         runCatching { nav.openWindowContainer(PANEL_ID, PANEL_TAG) }.onFailure { BtLog.w("WINDOW open failed: $it") }
     }
 
-    /** "打开面板": a minimised window is restored where it was, a closed one opens in front through the gate. */
+    /** The panel key: open ↔ hidden (minimised, keeps where it was dragged); a closed window opens fresh. */
+    fun toggle(why: String) {
+        val act = PanelToggle.actionFor(panelState)
+        BtLog.i("WINDOW toggle why=$why state=$panelState -> $act")
+        when (act) {
+            PanelToggle.Act.HIDE -> {
+                val nav = navigator ?: return
+                val ok = runCatching { nav.minimizeWindowContainer(PANEL_ID, PANEL_TAG) }.getOrDefault(false)
+                if (!ok) {
+                    BtLog.w("WINDOW minimise refused: close instead")
+                    runCatching { nav.closeWindowContainer(PANEL_ID, PANEL_TAG) }
+                }
+            }
+            PanelToggle.Act.RESTORE -> reopen(why)
+            PanelToggle.Act.OPEN -> openWindow(why)
+        }
+    }
+
+    /** "打开面板" / BACK: a minimised window is restored where it was, a closed one opens in front. */
     fun reopen(why: String) {
         if (panelState == "ON_STOP" && navigator?.let { runCatching { it.restoreWindowContainer(PANEL_ID, PANEL_TAG) }.getOrDefault(false) } == true) {
             BtLog.i("WINDOW restore why=$why")
+            openedHead = null
+            openedYaw = null
             return
         }
         openWindow(why)
     }
 
-    /** "叫回面前" (T20): close, then open through the gate after ON_DESTROY (an open right after close is swallowed, §3.5). */
+    /** "叫回面前" (T20): close, then open after ON_DESTROY (an open right after close is swallowed, §3.5). */
     fun recall(why: String) {
         if (panelState == "never" || panelState == "ON_DESTROY") return openWindow(why)
         val nav = navigator ?: return
@@ -178,13 +160,8 @@ object WindowCtl {
     /** Quit: close the window first (it would otherwise outlive the Stage, §7.7). */
     fun closeForQuit() {
         recallPending = false
-        gate.cancel()
-        levelHint = false
         runCatching { navigator?.closeWindowContainer(PANEL_ID, PANEL_TAG) }
     }
-
-    private const val WATCHDOG_MS = 3000L
-    private const val FIRST_FRAME_MS = 15000L
 }
 
 /** The content of the main window (design `windowModel` single_system_window, tabs 练 / 字帖 / 设置). */

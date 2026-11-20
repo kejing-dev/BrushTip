@@ -142,8 +142,8 @@
     <string name="set_sound">声音和通用</string>
     <string name="set_howto">怎么操作</string>
     <string name="recall">叫回面前</string>
-    <string name="recall_panel">叫回面板</string>
     <string name="open_panel">打开面板</string>
+    <string name="hide_panel">收起面板</string>
     <string name="quit">退出应用</string>
     <string name="cell_size">格子大小 %1$d mm</string>
     <string name="cell_shrunk">格子大了，纸上放不下两格，先缩小了</string>
@@ -178,7 +178,7 @@
     <string name="how_to_drop">放纸框：看着纸捏一下 · 手柄：射线指着纸按扳机</string>
     <string name="how_to_corner">对四角：捏住角点拖到纸角 · 手柄：射线拖角点，摇杆左右转整个框</string>
     <string name="how_to_write">跟着写：看幽灵笔写完这一笔，用真笔在琥珀角的格子里写，再点「下一笔」</string>
-    <string name="how_to_panel">挪面板：用窗口下方的小圆点；找不到面板就点笔旁牌的「叫回面板」</string>
+    <string name="how_to_panel">打开 / 收起面板：点桌上的「面板」键；挪面板：用窗口下方的小圆点</string>
 
     <!-- S14 -->
     <string name="clear_q">清空练习进度？</string>
@@ -227,7 +227,6 @@
 
     <!-- plates -->
     <string name="plate_item">%1$s · 准备好了就点「练」</string>
-    <string name="look_level">抬头平视前方，面板马上出来</string>
     <string name="lang_switch">English</string>
     <string name="sources">出处</string>
     <string name="sources_title">字帖出处</string>

@@ -99,7 +99,7 @@ Every command goes through the same events as the window / plate keys. Each line
 | `back` | what BACK / controller B does (D60, `BackRule`): one step back, a closed window reopens, never exits; a real key: `adb shell input keyevent 4` / `97` | — |
 | `recall` | [叫回面前] (close → level gate → reopen) | — |
 | `freeze [on\|off]` | holds the ghost brush on the current frame (D36 short-lived states) | S09 |
-| `pitch deg\|off` | the level gate reads this pitch | — |
+| `panel` | the panel key on the desk: open ↔ hide the main window (minimise keeps where it was dragged; a closed window opens fresh) | head ready |
 | `probe [window\|strokePlate\|hintPlate]` | control bounds in panel px (for `adb shell input tap X Y`) | — |
 | `fit [reset]` | overflow summary (`OVERFLOW` lines) | — |
 | `blank` | QA whitespace measure of the current page: `BLANK <page> lang= outer=% band=%` (outer ≤ 25 %, inner band ≤ 20 %); `tools/blank.sh SERIAL OUT.md` measures every page in zh and en | — |
@@ -155,3 +155,16 @@ SOUND OVERFLOW PERM PROGRESS WATCH WORKS`. `DIAG t=1s/3s/5s` lines give the wind
 - Permission page (S18): `PermPoll` looks once a second while the page shows (no ON_RESUME in Full / Shared Space).
 - `tools/evidence.sh SERIAL` takes the whole screenshot list in zh and en into `apps/brush-tip/build/v020`;
   `tools/blank.sh SERIAL OUT.md` measures the whitespace of every page.
+
+## v0.2.1 notes (gate C: no head-pitch gate)
+
+- The main window opens at once when the Stage starts; nothing waits for a level head (`LevelGate` deleted, profile D10
+  re-offence: no UI may show / hide on head pitch, direction or dwell).
+- Panel key: a fourth attachment `panelKey` (`PanelToggle` in domain, `stepKeyPlate` in BtScene). On the paper frame it
+  sits outside the far corner away from the writing hand (Watch: the near corner, so the Watch plate never hides it);
+  without a frame, 0.55 m ahead and 0.31 m down, moved back in front only if > 70° off the head's yaw. Label
+  [打开面板 / 收起面板]. Hide = `minimizeWindowContainer` (comes back where it was dragged), open from ON_STOP =
+  `restoreWindowContainer`, from closed (×) = `openWindowContainer`. Debug: `panel` (same call). Accessibility node
+  name = the key's label, so `pico-cli interact act --text 收起面板 --action click` presses it for real.
+- The plates' [叫回面板] keys are gone (one key does it); settings [叫回面前] and BACK-reopens stay.
+- The window is moved with the system caption bar (dot under the window → middle handle), no own drag bar (D21).

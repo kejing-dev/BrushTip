@@ -35,6 +35,7 @@ import io.embodit.brushtip.domain.Item
 import io.embodit.brushtip.domain.Mm
 import io.embodit.brushtip.domain.P2
 import io.embodit.brushtip.domain.PanelRect
+import io.embodit.brushtip.domain.PanelToggle
 import io.embodit.brushtip.domain.PaperFrame
 import io.embodit.brushtip.domain.PaperPose
 import io.embodit.brushtip.domain.PlatePlacement
@@ -81,7 +82,7 @@ class BtFrameSystem : System() {
 }
 
 /** What the hint plate shows (design `stagePlate`). */
-enum class HintMode { NONE, LOADING, FIND_DESK, ALIGN, LEVEL, LOOK_AHEAD }
+enum class HintMode { NONE, LOADING, FIND_DESK, ALIGN, LOOK_AHEAD }
 
 /** Compose state shared with the plates (the only Compose state the frame system writes). */
 object StageUi {
@@ -89,7 +90,7 @@ object StageUi {
     var hintShown by mutableStateOf(false)
     var strokeShown by mutableStateOf(false)
     var watchShown by mutableStateOf(false)
-    var chip by mutableStateOf(false)
+    var keyShown by mutableStateOf(false)
     /** Metres per plate dp as the Stage lays attachments out (measured by the plate). */
     var plateDpM by mutableFloatStateOf(0f)
 }
@@ -97,7 +98,7 @@ object StageUi {
 /**
  * The 3D side: the paper frame (grid, outlines, ink), the ghost brush and its demonstration player, the alignment
  * handles, the virtual desk and the two plates. High-rate work (brush pose, tip mesh, ink) runs here in the ECS system,
- * never through Compose (design `container.notes`). Head pose only gates the window, faces plates (yaw only) and places
+ * never through Compose (design `container.notes`). Head pose never shows or hides the window (v0.2.1); it faces plates (yaw only) and places
  * the virtual desk / welcome sheet (D9); aiming uses the controller ray or the eye-hand pinch point (D1).
  */
 class BtScene {
@@ -133,6 +134,8 @@ class BtScene {
     private var strokePlate: PlateSlot? = null
     private var hintPlate: PlateSlot? = null
     private var watchPlate: PlateSlot? = null
+    /** The panel key (v0.2.1): always shown once the head is tracked; opens / hides the main window. */
+    private var keyPlate: PlateSlot? = null
     private var lastPlatePressMs = -1L
 
     // paper frame space (millimetres)
@@ -174,8 +177,6 @@ class BtScene {
     private var aim: Ray? = null
     private var aimHit: Vec3? = null
 
-    /** Debug `pitch`: what the gate reads instead of the real head. */
-    @Volatile var debugPitch: Float? = null
     @Volatile var debugLost = false
     @Volatile var frozen = false
 
@@ -211,6 +212,7 @@ class BtScene {
         strokePlate = PlateSlot(root, STROKE_PLATE) { shown -> StageUi.strokeShown = shown }
         hintPlate = PlateSlot(root, HINT_PLATE) { shown -> StageUi.hintShown = shown }
         watchPlate = PlateSlot(root, WATCH_PLATE) { shown -> StageUi.watchShown = shown }
+        keyPlate = PlateSlot(root, KEY_PLATE) { shown -> StageUi.keyShown = shown }
         catcher = TapCatcher(root)
         head.start()
         controllers.start()
@@ -304,7 +306,8 @@ class BtScene {
         val a = strokePlate?.bind(attachments, now) ?: true
         val b = hintPlate?.bind(attachments, now) ?: true
         val c = watchPlate?.bind(attachments, now) ?: true
-        if (!a || !b || !c) {
+        val d = keyPlate?.bind(attachments, now) ?: true
+        if (!a || !b || !c || !d) {
             main.removeCallbacks(rebind)
             main.postDelayed(rebind, 250L)
         }
@@ -331,8 +334,11 @@ class BtScene {
         StageUi.strokeShown = false
         StageUi.hintShown = false
         StageUi.watchShown = false
+        StageUi.keyShown = false
         runCatching { watchPlate?.release() }
         watchPlate = null
+        runCatching { keyPlate?.release() }
+        keyPlate = null
         runCatching { strokePlate?.release() }
         runCatching { hintPlate?.release() }
         listOf(gridQuad, importQuad, outlineQuad, compareQuad, inkQuad).forEach { runCatching { it?.destroy() } }
@@ -389,11 +395,13 @@ class BtScene {
             hasHead = validFrames > 0
             BtController.onHeadReady()
         }
-        val pitch = if (hasHead) debugPitch ?: pitchDeg(pose) else null
+        val pitch = if (hasHead) pitchDeg(pose) else null
         strokePlate?.onFrame(now)
         hintPlate?.onFrame(now)
         watchPlate?.onFrame(now)
-        WindowCtl.stepGate(now, pitch, if (hasHead) pose.position else null, headYaw(pose))
+        keyPlate?.onFrame(now)
+        // head pose only feeds the window-position estimate; it never opens or holds back the window (D10, v0.2.1)
+        WindowCtl.noteHead(if (hasHead) pose.position else null, if (hasHead) headYaw(pose) else null)
         if (!attached || paused) return
         try {
             val s = BtController.state.value
@@ -756,7 +764,6 @@ class BtScene {
     private fun stepPlates(s: BtUiState, now: Long) {
         val sp = strokePlate ?: return
         val hp = hintPlate ?: return
-        StageUi.chip = WindowCtl.chipWanted(now)
         val dpm = StageUi.plateDpM.takeIf { it > 0f } ?: 0.0008f
         val scale = PanelSizes.PLATE_M_PER_DP / dpm
         val eye = pose.position
@@ -773,9 +780,10 @@ class BtScene {
             val at = f.toWorld(mm, up)
             sp.show(at, eye, PlatePlacement.TILT_DEG, scale)
         } else sp.hide()
+        val keyFrame = if (s.aligning) s.align?.draft?.let { dr -> val pr = s.align.preset; PaperFrame(io.embodit.brushtip.domain.PaperFit.fitRigid(dr, pr.w, pr.h), pr.w, pr.h, s.align.liftMm) } else f
+        stepKeyPlate(s, keyFrame, eye, scale)
         // hint plate: loading / find desk ahead of the eyes; the alignment hint at the sheet's far edge
         val mode = when {
-            WindowCtl.levelHint -> HintMode.LEVEL
             s.headSample -> HintMode.LOOK_AHEAD
             s.screen == Screen.LOADING -> HintMode.LOADING
             s.screen == Screen.FIND_DESK -> HintMode.FIND_DESK
@@ -799,6 +807,33 @@ class BtScene {
             if (!hp.isShown || hp.position.distanceTo(at) > 0.4f) hp.show(at, eye, 0f, scale)
         }
     }
+
+    /**
+     * The panel key: on the paper / sheet frame by its far corner away from the writing hand; with no frame yet, in
+     * front and below the eyes, placed once and moved back in front only if it has left the view. Shown on every
+     * screen once the head is tracked, whatever way the head points.
+     */
+    private fun stepKeyPlate(s: BtUiState, f: PaperFrame?, eye: Vec3, scale: Float) {
+        val kp = keyPlate ?: return
+        if (!hasHead) return kp.hide()
+        val wmm = PanelToggle.KEY_W_DP * PanelSizes.PLATE_M_PER_DP * 1000f
+        val hmm = PanelToggle.KEY_H_DP * PanelSizes.PLATE_M_PER_DP * 1000f
+        if (f != null) {
+            val (mm, up) = PanelToggle.onFrame(f, s.prefs.hand, wmm, hmm, near = s.screen == Screen.WATCH)
+            kp.show(f.toWorld(mm, up), eye, PlatePlacement.TILT_DEG, scale)
+            keyFree = false
+            return
+        }
+        val yaw = headYaw(pose)
+        if (keyFree && kp.isShown && !PanelToggle.needsReplace(kp.position, eye, yaw)) return
+        val dir = Compass.dirOfYaw(yaw)
+        val at = Vec3(eye.x + dir.x * PanelToggle.AHEAD_M, eye.y - PanelToggle.AHEAD_DOWN_M, eye.z + dir.z * PanelToggle.AHEAD_M)
+        kp.show(at, eye, 0f, scale)
+        keyFree = true
+        BtLog.i("PANEL key placed ahead at=${BtLog.pos(at)} yaw=${"%.0f".format(java.util.Locale.US, yaw)}")
+    }
+
+    private var keyFree = false
 
     fun onPlatePointer() {
         lastPlatePressMs = SystemClock.elapsedRealtime()
@@ -931,7 +966,7 @@ class BtScene {
         if (st != null) out += BtLog.f("DUMP brush phase=%s stroke=%d s=%.2f x=%.2f z=%.2f w=%.2f env=%.2f h=%.2f lean=%.1f p=%.2f tilt=%.1f sink=%.2f wC=%.2f frozen=%s loop=%.2fs", st.phase, st.stroke + 1, st.s, st.x, st.z, st.w, st.env, st.h, st.lean, bp?.p ?: 0.0, bp?.tiltDeg ?: 0.0, bp?.d ?: 0.0, bp?.wC ?: 0.0, frozen, player?.loopSeconds ?: 0.0)
         player?.phaseDurations()?.let { pd -> out += "DUMP phases " + pd.entries.joinToString(" ") { "${it.key}=${"%.3f".format(java.util.Locale.US, it.value)}" } }
         ink?.let { l -> out += "DUMP ink version=${l.version} complete=${l.complete.joinToString("") { if (it) "1" else "0" }} inkedMm=" + l.paths.indices.joinToString(",") { "%.1f".format(java.util.Locale.US, l.inked(it)) } }
-        out += "DUMP plates watch=${watchPlate?.isShown} at=${BtLog.pos(watchPlate?.position)} stroke=${strokePlate?.isShown} at=${BtLog.pos(strokePlate?.position)} hint=${hintPlate?.isShown} mode=${StageUi.hint} at=${BtLog.pos(hintPlate?.position)} plateDpM=${StageUi.plateDpM}"
+        out += "DUMP plates watch=${watchPlate?.isShown} at=${BtLog.pos(watchPlate?.position)} stroke=${strokePlate?.isShown} at=${BtLog.pos(strokePlate?.position)} hint=${hintPlate?.isShown} mode=${StageUi.hint} at=${BtLog.pos(hintPlate?.position)} key=${keyPlate?.isShown} at=${BtLog.pos(keyPlate?.position)} plateDpM=${StageUi.plateDpM}"
         watch?.takeIf { it.active }?.let { out += it.dumpLines() }
         out += "DUMP planes=${BtController.planes.all.size} desks=${desks().map { it.label }} aim=${BtLog.pos(aimHit)}"
         return out
@@ -941,6 +976,7 @@ class BtScene {
         const val STROKE_PLATE = "strokePlate"
         const val HINT_PLATE = "hintPlate"
         const val WATCH_PLATE = "watchPlate"
+        const val KEY_PLATE = "panelKey"
         /** The stroke plate is 152 dp high (deviation: two rows of 64 dp keys do not fit in the design's 120 dp). */
         const val STROKE_PLATE_H = 152f
         const val HINT_PLATE_H = 88f
