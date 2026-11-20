@@ -74,9 +74,26 @@ object WindowCtl {
         private set
     var openedYaw: Float? = null
         private set
+
+    /** Head pitch at that open (deg, + up): the system opens the window on the line of sight, pitch included (q5-1). */
+    var openedPitch: Float? = null
+        private set
+
+    /** Bumped each time a fresh estimate is taken: the Stage re-checks the subject against the new window footprint. */
+    var estimateEpoch = 0
+        private set
     private var lastHead: io.embodit.brushtip.domain.Vec3? = null
     private var lastYaw: Float? = null
+    private var lastPitch: Float? = null
     private var estimateWanted = false
+
+    /** The open window's estimated footprint (v0.2.2, q5-1); null when closed / hidden, unknown or after a restore. */
+    fun footprint(tabs: Boolean): io.embodit.brushtip.domain.WindowFootprint.Est? {
+        val h = openedHead ?: return null
+        val y = openedYaw ?: return null
+        if (!open) return null
+        return io.embodit.brushtip.domain.WindowFootprint.estimate(h, y, openedPitch ?: 0f, dpM, PanelSizes.WINDOW_W, PanelSizes.WINDOW_H, tabs)
+    }
 
     val open: Boolean
         get() = PanelToggle.isOpen(panelState)
@@ -85,14 +102,18 @@ object WindowCtl {
      * One Stage frame: the latest valid head pose, only remembered for the window-position estimate above. It never
      * opens, closes or holds back the window.
      */
-    fun noteHead(head: io.embodit.brushtip.domain.Vec3?, yawDeg: Float?) {
+    fun noteHead(head: io.embodit.brushtip.domain.Vec3?, yawDeg: Float?, pitchDeg: Float?) {
         if (head == null || yawDeg == null) return
         lastHead = head
         lastYaw = yawDeg
+        lastPitch = pitchDeg
         if (estimateWanted && open) {
             estimateWanted = false
             openedHead = head
             openedYaw = yawDeg
+            openedPitch = pitchDeg
+            estimateEpoch++
+            BtLog.i(String.format(java.util.Locale.US, "WINDOW estimate (first head) yaw=%.1f pitch=%.1f", yawDeg, pitchDeg ?: 0f))
         }
     }
 
@@ -101,8 +122,10 @@ object WindowCtl {
         val nav = navigator ?: return BtLog.w("WINDOW open why=$why: no navigator")
         openedHead = lastHead
         openedYaw = lastYaw
+        openedPitch = lastPitch
         estimateWanted = lastHead == null
-        BtLog.i("WINDOW open why=$why state=$panelState yaw=${openedYaw?.let { "%.1f".format(java.util.Locale.US, it) }}")
+        if (lastHead != null) estimateEpoch++
+        BtLog.i("WINDOW open why=$why state=$panelState yaw=${openedYaw?.let { "%.1f".format(java.util.Locale.US, it) }} pitch=${openedPitch?.let { "%.1f".format(java.util.Locale.US, it) }}")
         runCatching { nav.openWindowContainer(PANEL_ID, PANEL_TAG) }.onFailure { BtLog.w("WINDOW open failed: $it") }
     }
 
@@ -130,6 +153,7 @@ object WindowCtl {
             BtLog.i("WINDOW restore why=$why")
             openedHead = null
             openedYaw = null
+            openedPitch = null
             return
         }
         openWindow(why)

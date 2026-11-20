@@ -26,6 +26,7 @@ import com.pico.spatial.ui.geometry.Offset3D
 import io.embodit.brushtip.domain.BrushDriver
 import io.embodit.brushtip.domain.CellGrid
 import io.embodit.brushtip.domain.Compass
+import io.embodit.brushtip.domain.WindowFootprint
 import io.embodit.brushtip.domain.Desks
 import io.embodit.brushtip.domain.Hand
 import io.embodit.brushtip.domain.HeadPose
@@ -169,6 +170,10 @@ class BtScene {
     private var driverHand = Hand.RIGHT
     private var inkTexVersion = -1
     private var welcomeFrame: PaperFrame? = null
+
+    /** The window estimate (WindowCtl.estimateEpoch) the S01 sheet / the free key were last checked against (q5-1). */
+    private var welcomeCheckedEpoch = -1
+    private var keyCheckedEpoch = -1
     private var compareStartMs = 0L
     private var lastStateScreen: Screen? = null
 
@@ -401,7 +406,7 @@ class BtScene {
         watchPlate?.onFrame(now)
         keyPlate?.onFrame(now)
         // head pose only feeds the window-position estimate; it never opens or holds back the window (D10, v0.2.1)
-        WindowCtl.noteHead(if (hasHead) pose.position else null, if (hasHead) headYaw(pose) else null)
+        WindowCtl.noteHead(if (hasHead) pose.position else null, if (hasHead) headYaw(pose) else null, pitch)
         if (!attached || paused) return
         try {
             val s = BtController.state.value
@@ -517,20 +522,31 @@ class BtScene {
 
     // ---------------------------------------------------------------------------------- render
 
-    private fun currentFrame(s: BtUiState): PaperFrame? = if (s.screen == Screen.WELCOME) welcomeFrame() else s.frame
+    private fun currentFrame(s: BtUiState): PaperFrame? = if (s.screen == Screen.WELCOME) welcomeFrame(s) else s.frame
 
-    /** S01: a 20 x 20 cm sheet 0.6 m ahead, 20 deg below the eyes (yaw only, set once, design `startupScreen`). */
-    private fun welcomeFrame(): PaperFrame? {
-        welcomeFrame?.let { return it }
+    private fun windowEst(s: BtUiState): WindowFootprint.Est? = WindowCtl.footprint(tabs = s.tab != null)
+
+    /**
+     * S01: a 20 x 20 cm sheet 0.6 m out, 20 deg below the eyes (yaw only, design `startupScreen`), with its ghost brush
+     * and the panel key. v0.2.2 (QA #5 q5-1): kept clear of the window's estimated footprint — the window opens on the
+     * line of sight, pitch included, so opened looking down it would sit on the sheet. Placed once; re-checked whenever
+     * a fresh window estimate comes in (first open, a reopen) and moved aside only if that window would cover it.
+     */
+    private fun welcomeFrame(s: BtUiState): PaperFrame? {
         if (!hasHead) return null
-        val yaw = headYaw(pose)
-        val dir = Compass.dirOfYaw(yaw)
-        val d = 0.6f
-        val down = sin(Math.toRadians(20.0)).toFloat() * d
-        val c = Vec3(pose.position.x + dir.x * d * 0.94f, pose.position.y - down, pose.position.z + dir.z * d * 0.94f)
-        val f = PaperFrame(PaperPose(c, yawOf(P2(dir.x, dir.z))), 200f, 200f, 0f, virtual = true)
+        val est = windowEst(s)
+        val cur = welcomeFrame
+        if (cur != null && (est == null || WindowCtl.estimateEpoch == welcomeCheckedEpoch)) return cur
+        val hand = s.prefs.hand
+        if (est != null) welcomeCheckedEpoch = WindowCtl.estimateEpoch
+        if (cur != null && est != null && !WindowFootprint.overlaps(est, WindowFootprint.subjectPoints(cur, hand, KEY_W_MM, KEY_H_MM))) {
+            BtLog.i(BtLog.f("FRAME welcome sheet clear of window (pitch=%.0f), kept", est.pitchDeg))
+            return cur
+        }
+        val (f, off) = WindowFootprint.placeWelcome(est, pose.position, headYaw(pose), hand, KEY_W_MM, KEY_H_MM)
         welcomeFrame = f
-        BtLog.i("FRAME welcome sheet at ${BtLog.pos(c)}")
+        val gap = est?.let { WindowFootprint.sideGapDeg(it, WindowFootprint.subjectPoints(f, hand, KEY_W_MM, KEY_H_MM)) }
+        BtLog.i(BtLog.f("FRAME welcome sheet at %s off=%.0f window=%s pitch=%s sideGap=%s", BtLog.pos(f.pose.center), off, if (est != null) "est" else "none", est?.let { BtLog.f("%.0f", it.pitchDeg) } ?: "-", gap?.let { BtLog.f("%.1f", it) } ?: "-"))
         return f
     }
 
@@ -709,12 +725,8 @@ class BtScene {
         val eye = pose.position
         val pts = brushWorldPoints(f, g, bp)
         val panels = ArrayList<PanelRect>()
-        val wh = WindowCtl.openedHead
-        val wy = WindowCtl.openedYaw
-        if (WindowCtl.open && wh != null && wy != null) {
-            val c = wh + Compass.dirOfYaw(wy) * WINDOW_DIST_M
-            panels += PanelRect.facing(c, wy, PanelSizes.WINDOW_W * WindowCtl.dpM / 2, PanelSizes.WINDOW_H * WindowCtl.dpM / 2)
-        }
+        // the window's estimated footprint, pitch and system controls included (q5-1)
+        windowEst(s)?.let { e -> panels += PanelRect(e.center + e.up * ((e.above - e.below) / 2), e.right, e.up, e.halfW, (e.above + e.below) / 2) }
         strokePlate?.takeIf { it.isShown }?.let { sp ->
             val yaw = Compass.yawOf(Vec3(sp.position.x - eye.x, 0f, sp.position.z - eye.z))
             panels += PanelRect.facing(sp.position, yaw, PanelSizes.STROKE_W * PanelSizes.PLATE_M_PER_DP / 2, STROKE_PLATE_H * PanelSizes.PLATE_M_PER_DP / 2, PlatePlacement.TILT_DEG)
@@ -780,7 +792,7 @@ class BtScene {
             val at = f.toWorld(mm, up)
             sp.show(at, eye, PlatePlacement.TILT_DEG, scale)
         } else sp.hide()
-        val keyFrame = if (s.aligning) s.align?.draft?.let { dr -> val pr = s.align.preset; PaperFrame(io.embodit.brushtip.domain.PaperFit.fitRigid(dr, pr.w, pr.h), pr.w, pr.h, s.align.liftMm) } else f
+        val keyFrame = if (s.aligning) s.align?.draft?.let { dr -> val pr = s.align.preset; PaperFrame(io.embodit.brushtip.domain.PaperFit.fitRigid(dr, pr.w, pr.h), pr.w, pr.h, s.align.liftMm) } else currentFrame(s)
         stepKeyPlate(s, keyFrame, eye, scale)
         // hint plate: loading / find desk ahead of the eyes; the alignment hint at the sheet's far edge
         val mode = when {
@@ -825,12 +837,18 @@ class BtScene {
             return
         }
         val yaw = headYaw(pose)
-        if (keyFree && kp.isShown && !PanelToggle.needsReplace(kp.position, eye, yaw)) return
-        val dir = Compass.dirOfYaw(yaw)
-        val at = Vec3(eye.x + dir.x * PanelToggle.AHEAD_M, eye.y - PanelToggle.AHEAD_DOWN_M, eye.z + dir.z * PanelToggle.AHEAD_M)
+        // q5-1: a fresh window estimate re-checks the free key; it moves only if that window would cover it
+        val est = windowEst(s)
+        val fresh = est != null && WindowCtl.estimateEpoch != keyCheckedEpoch
+        if (est != null) keyCheckedEpoch = WindowCtl.estimateEpoch
+        val wm = wmm / 1000f
+        val hm = hmm / 1000f
+        val covered = fresh && keyFree && kp.isShown && WindowFootprint.overlaps(est!!, WindowFootprint.freeKeyPoints(eye, kp.position, wm, hm))
+        if (keyFree && kp.isShown && !covered && !PanelToggle.needsReplace(kp.position, eye, yaw)) return
+        val at = WindowFootprint.placeFreeKey(est, eye, yaw, s.prefs.hand, wm, hm)
         kp.show(at, eye, 0f, scale)
         keyFree = true
-        BtLog.i("PANEL key placed ahead at=${BtLog.pos(at)} yaw=${"%.0f".format(java.util.Locale.US, yaw)}")
+        BtLog.i("PANEL key placed at=${BtLog.pos(at)} yaw=${"%.0f".format(java.util.Locale.US, yaw)} window=${if (est != null) "est" else "none"} covered=$covered")
     }
 
     private var keyFree = false
@@ -988,6 +1006,8 @@ class BtScene {
         private const val HAND_GAIN = 2f
         private const val LIGHT_LUX = 5000f
         /** The system opens the Planar window about 1.75 m ahead on SDK 6.1 (factory measurement). */
-        private const val WINDOW_DIST_M = 1.75f
+        /** The panel key plate in mm (PanelToggle dp at the plates' 0.5 mm / dp). */
+        private val KEY_W_MM = PanelToggle.KEY_W_DP * PanelSizes.PLATE_M_PER_DP * 1000f
+        private val KEY_H_MM = PanelToggle.KEY_H_DP * PanelSizes.PLATE_M_PER_DP * 1000f
     }
 }
