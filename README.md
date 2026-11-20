@@ -26,27 +26,39 @@ recognised or graded.
 
 | | |
 |---|---|
-| ![Watch](docs/01-watch.jpg) 看示范 · Yan style 永, curves and desk-side controls | ![Schools](docs/02-schools.jpg) 颜 / 柳 / 欧 / 赵 side by side (`tools/styles_compare.py`) |
-| ![Steles](docs/03-steles.jpg) 字帖 · Duobao Pagoda Stele, 14 copybook sets | ![Top view](docs/04-top-view.jpg) 看示范 · top view with stroke-order numbers |
+| ![Watch](docs/01-watch.jpg) 看示范 · Yan style 永, sealed; curves and desk-side controls | ![Panel key](docs/02-panel-key.jpg) v0.2.2 first screen: the panel opens at launch, [Hide panel] key by the paper 首屏：纸旁面板键 |
+| ![Schools](docs/03-schools.jpg) 颜 / 柳 / 欧 / 赵 side by side (`tools/styles_compare.py`) | ![Top view](docs/04-top-view.jpg) 看示范 · top view, stroke by stroke |
 | ![Curves](docs/05-curves.jpg) Press and speed curves 提按 / 快慢曲线 | ![Write along](docs/06-write-along.jpg) 跟着写 · ghost brush over the paper |
+| ![Steles](docs/07-steles.jpg) 字帖 · Duobao Pagoda Stele, 14 copybook sets | |
 
 Screenshots and the demo video were taken in the PICO emulator, driven by debug commands: **not a recording of real
 hand gestures** (截图和演示视频是在模拟器里用调试命令驱动拍的，非真实手势录像).
 
+## New in v0.2.2 本版改动
+
+- The panel opens from a button, not by looking ahead: it opens at launch, and an **[Open / Hide panel]** key sits on
+  the desk beside the paper. Drag the panel by the system handle below it; hidden and reopened, it stays where you put it.
+  面板改成按钮开关：启动就开面板，不再看头的朝向；纸旁常驻 [打开 / 收起面板] 键，面板用系统窗口下方的把手拖动，收起再开还在原处。
+- The first sheet sits 0.45 m ahead, 45° below eye level (lower still when the app starts with your head down), so the
+  panel never covers the paper, the ghost brush or the key. 首屏纸放低（头前 0.45 m、视线下 45°），窗口不再压住纸、笔和面板键。
+- BACK / controller B never leaves the app; with the panel hidden it opens it again. BACK / B 不退出应用。
+
 ## Install 安装
 
-Download `BrushTip-v0.2.0.apk` from the [v0.2.0 release](https://github.com/kejing-dev/BrushTip/releases/tag/v0.2.0)
+Download `BrushTip-v0.2.2.apk` from the [v0.2.2 release](https://github.com/kejing-dev/BrushTip/releases/tag/v0.2.2)
 (an unsigned `assembleRelease` build for store re-signing; for a headset, build and sign your own debug APK, see `AGENTS.md`).
 
 ```bash
-adb install -r BrushTip-v0.2.0.apk
+adb install -r BrushTip-v0.2.2.apk
 pico-cli app launch io.embodit.brushtip
 ```
 
-## Known issues in v0.2.0 已知问题
+## Known issues in v0.2.2 已知问题
 
 - Watch mode: thin light seams in the ink where texture tiles meet (the saved PNG has none) 看示范墨迹有细接缝
 - With focus on the tab bar, controller A / X / ENTER switch to the Practice tab (nothing is lost) 页签获焦时 A / X / ENTER 跳到练习页
+- Looking straight ahead, the first sheet is just below the bottom of the view: look down at the desk 平视时纸在视野下沿以下，要低头看桌面
+- Once you drag the panel, the app no longer moves the sheet out of its way 拖过面板后应用不再避让
 - In the emulator's default view the desk-side control board starts off the left edge 默认视角案边牌左端出画
 - The seal always reads 永 印章总是「永」
 - The two curve / order switches and the copybook cells have no accessibility labels 两个开关和字帖格没有无障碍标签
