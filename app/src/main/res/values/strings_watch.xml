@@ -46,4 +46,11 @@
     <string name="works_export_failed">Could not save it. Try again.</string>
     <string name="works_deleted">Deleted.</string>
     <string name="works_hint">Each character keeps its newest sheet, 20 at most.</string>
+    <string name="seal_placeholder">Your name for the seal, up to 4 characters</string>
+    <string name="seal_apply">Cut seal</string>
+    <string name="seal_busy">Sealing…</string>
+    <string name="seal_preview">Seal reading %1$s</string>
+    <string name="seal_set">Your seal is cut. Every sheet carries it from now on.</string>
+    <string name="seal_set_some">Seal cut. Older sheets keep their old seal: replay the character to renew.</string>
+    <string name="seal_empty">These characters can’t be cut. Try other ones.</string>
 </resources>

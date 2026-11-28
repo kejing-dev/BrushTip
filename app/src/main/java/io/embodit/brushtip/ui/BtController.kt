@@ -42,6 +42,9 @@ import io.embodit.brushtip.platform.Sound
 import io.embodit.brushtip.platform.SpatialDataPermission
 import io.embodit.brushtip.platform.Store
 import io.embodit.brushtip.platform.Volume
+import io.embodit.brushtip.domain.ink.SealName
+import io.embodit.brushtip.domain.ink.SealStamp
+import io.embodit.brushtip.domain.WatchSession
 import io.embodit.brushtip.platform.WorksStore
 import io.embodit.brushtip.platform.anchor.WorldAnchorGateway
 import io.embodit.brushtip.platform.sense.PlaneTracker
@@ -115,6 +118,10 @@ data class BtUiState(
     val compare: Boolean = true,
     val paperFull: Boolean = false,
     val anyText: String = "",
+    /** The name being typed for the seal (S22), and a counter that goes up when the saved pictures were re-sealed. */
+    val sealText: String = "",
+    val sealRev: Int = 0,
+    val sealBusy: Boolean = false,
     val anyMissing: String? = null,
     val todayPick: String? = null,
     val import: ImportState = ImportState(),
@@ -176,7 +183,7 @@ data class BtUiState(
 }
 
 /** One line under the saved sheet (S22). */
-enum class WorkNote { EXPORTED, EXPORT_FAILED, DELETED }
+enum class WorkNote { EXPORTED, EXPORT_FAILED, DELETED, SEAL_SET, SEAL_SET_SOME, SEAL_EMPTY }
 
 sealed interface Ev {
     data class GoTab(val tab: Tab) : Ev
@@ -255,6 +262,8 @@ sealed interface Ev {
     data class WatchSetView(val view: WatchView?) : Ev
     data class WatchCurves(val on: Boolean) : Ev
     data class WatchNumbers(val on: Boolean) : Ev
+    data class SealText(val text: String) : Ev
+    object SealApply : Ev
     object WorksOpen : Ev
     object WorksBack : Ev
     data class WorkStep(val d: Int) : Ev
@@ -320,6 +329,7 @@ object BtController {
         store = st
         worksStore = WorksStore(context.applicationContext)
         val prefs = st.prefs()
+        SealMaker.use(prefs.sealName)
         val progress = st.progress()
         savedRec = st.frame()
         sound.start(context.applicationContext)
@@ -331,7 +341,7 @@ object BtController {
                 Content.load(context.applicationContext)
                 Content.warm(School.byId(prefs.school))
                 // the school picker draws 永 in all four schools: build those off the main thread too
-                School.ALL.forEach { Content.styled(io.embodit.brushtip.domain.Item.char("永"), it) }
+                School.ALL.forEach { Content.styled(io.embodit.brushtip.domain.Item.char("大"), it) }
             }
             BtLog.i("STATE content ready")
             set { it.copy(replayTick = it.replayTick + 1) }
@@ -719,7 +729,7 @@ object BtController {
             Ev.DeskContinue -> {
                 val to = s.returnTo?.takeIf { it != Screen.VIRTUAL_DESK && it != Screen.WELCOME && it != Screen.LOADING } ?: Screen.COPYBOOK
                 set { it.copy(returnTo = null) }
-                if (to == Screen.WATCH && s.item == null) openWatch(Item.char("永")) else go(to)
+                if (to == Screen.WATCH && s.item == null) openWatch(Item.char("大")) else go(to)
             }
             Ev.Grant -> when {
                 SpatialDataPermission.granted(appContext) -> recheckPermissions()
@@ -738,7 +748,10 @@ object BtController {
             is Ev.WatchSetView -> set { it.copy(watch = it.watch.copy(view = e.view ?: it.watch.view.next())) }
             is Ev.WatchCurves -> set { it.copy(watch = it.watch.copy(curves = e.on)) }
             is Ev.WatchNumbers -> set { it.copy(watch = it.watch.copy(numbers = e.on)) }
+            is Ev.SealText -> set { it.copy(sealText = SealName.clean(e.text), workNote = null) }
+            Ev.SealApply -> applySeal(s.sealText)
             Ev.WorksOpen -> {
+                set { it.copy(sealText = it.prefs.sealName) }
                 go(Screen.WORKS)
                 reloadWorks(0)
             }
@@ -917,14 +930,38 @@ object BtController {
     }
 
     /** The seal is whole: the tick, the item counts as watched, the sheet goes into the works (off the main thread). */
-    fun onWatchSheetDone(char: String, schoolId: String, itemId: String, argb: IntArray, sizePx: Int) {
+    fun onWatchSheetDone(char: String, schoolId: String, itemId: String, argb: IntArray, sizePx: Int, plain: IntArray? = null) {
         sound.done()
         if (!_state.value.progress.of(itemId).watched) updateProgress { it.with(itemId) { p -> p.copy(watched = true) } }
         scope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val entry = worksStore?.save(char, schoolId, argb, sizePx)
+            val entry = worksStore?.save(char, schoolId, argb, sizePx, plain = plain)
             BtLog.i("WORKS sheet $char $schoolId saved=${entry?.id} in ${SystemClock.elapsedRealtime() - t0} ms")
             if (entry != null) reloadWorks(0)
+        }
+    }
+
+    /**
+     * The seal key of S22: the typed name becomes the seal of every sheet from now on, and the saved sheets that kept
+     * their unsealed copy are sealed again with it. An empty name goes back to 「永」.
+     */
+    private fun applySeal(text: String) {
+        val name = SealName.clean(text)
+        if (name.isNotEmpty() && SealMaker.face(name).isEmpty()) {
+            set { it.copy(workNote = WorkNote.SEAL_EMPTY) }
+            return
+        }
+        savePrefs(_state.value.prefs.copy(sealName = name))
+        SealMaker.use(name)
+        BtLog.i("SEAL name set chars=${SealName.chars(name).size}")
+        set { it.copy(sealBusy = true, sealText = name) }
+        scope.launch {
+            val face = SealMaker.face()
+            val r = worksStore?.restamp { argb, sizePx ->
+                SealStamp.stamp(argb, sizePx, SHEET_MM, face, WatchSession.SEAL_X_MM, WatchSession.SEAL_Z_MM, polyExtentMm = SealName.EXTENT, glyphFill = SealName.FILL)
+            } ?: (0 to 0)
+            val list = worksStore?.list() ?: emptyList()
+            set { it.copy(works = list, sealBusy = false, sealRev = it.sealRev + 1, workAsk = false, workNote = if (r.second > 0) WorkNote.SEAL_SET_SOME else WorkNote.SEAL_SET) }
         }
     }
 
@@ -937,6 +974,9 @@ object BtController {
 
     /** The picture of a saved sheet for S22. */
     suspend fun workImage(entry: WorkEntry): androidx.compose.ui.graphics.ImageBitmap? = worksStore?.loadImage(entry, 640)
+
+    /** The paper of a saved sheet is 240 mm wide (InkCanvas). */
+    private const val SHEET_MM = 240f
 
     /** Write along (S09): the ghost brush over the user's paper. */
     private fun openWrite(item: Item) {

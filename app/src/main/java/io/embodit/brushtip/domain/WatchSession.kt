@@ -2,6 +2,7 @@ package io.embodit.brushtip.domain
 
 import io.embodit.brushtip.domain.ink.InkCanvas
 import io.embodit.brushtip.domain.ink.InkSample
+import io.embodit.brushtip.domain.ink.StrokeTemplate
 import kotlin.math.max
 
 /** What the Watch window and plate show (written by the scene at a low rate, only when something changed). */
@@ -92,7 +93,17 @@ class WatchSession(
     val sealX: Float = SEAL_X_MM,
     val sealZ: Float = SEAL_Z_MM,
     autoplay: Boolean = true,
+    /** The copybook outline of each stroke ([templates]): the ink then is the character on the copybook. */
+    templates: List<StrokeTemplate?> = emptyList(),
+    /** The square the seal outlines live in and the share of the face they take (`InkCanvas.stampSeal`). */
+    private val sealExtentMm: Float = 200f,
+    private val sealFill: Float = 0.78f,
 ) {
+    init {
+        canvas.setTemplates(templates)
+    }
+
+
     val player = PerformerPlayer(timeline, autoplay)
     @Volatile private var seenEpoch = player.inkEpoch
     @Volatile private var cursor = 0
@@ -150,21 +161,21 @@ class WatchSession(
         for (i in cursor until until) {
             if (tl.isRefill(i)) canvas.refill()
             val contact = tl.isContact(i)
-            canvas.deposit(InkSample(tl.x[i], tl.z[i], tl.p[i], tl.v[i], if (contact) tl.h[i] else max(tl.h[i], 1f), dt, tl.stroke[i]))
+            canvas.deposit(InkSample(tl.x[i], tl.z[i], tl.p[i], tl.v[i], if (contact) tl.h[i] else max(tl.h[i], 1f), dt, tl.stroke[i], tl.arc[i]))
             if (i >= tl.sealFrom) sealK = (i + 1 - tl.sealFrom).toFloat() / (tl.size - tl.sealFrom)
         }
         cursor = until
         if (!sealK.isNaN()) {
             val p = sealPrint(sealK)
             if (p != sealShown) {
-                canvas.stampSeal(sealPolys, sealX, sealZ, progress = p)
+                canvas.stampSeal(sealPolys, sealX, sealZ, progress = p, polyExtentMm = sealExtentMm, glyphFill = sealFill)
                 sealShown = p
             }
         }
         if (cursor >= tl.size && !sealed) {
             canvas.settle()
             if (sealShown < 1f) {
-                canvas.stampSeal(sealPolys, sealX, sealZ, progress = 1f)
+                canvas.stampSeal(sealPolys, sealX, sealZ, progress = 1f, polyExtentMm = sealExtentMm, glyphFill = sealFill)
                 sealShown = 1f
             }
             sealed = true
@@ -227,6 +238,17 @@ class WatchSession(
 
         /** The print comes up between 30 % and 70 % of the seal part (the stone lands at 0.58 in the sample). */
         fun sealPrint(k: Float): Float = ((k - 0.3f) / 0.4f).coerceIn(0f, 1f)
+
+        /**
+         * The copybook outlines of [inputs] (what the timeline was built from) cut for [canvas]: the centre line is the
+         * performer's own ([Performer.strokeGeom]), so the tip is always on it.
+         */
+        fun templates(canvas: InkCanvas, inputs: List<PerfStrokeInput>): List<StrokeTemplate?> = inputs.map { input ->
+            val g = Performer.strokeGeom(input.polys, input.median)
+            val centre = FloatArray(g.pts.size * 2) { g.pts[it / 2][it % 2].toFloat() }
+            val polys = input.polys.map { poly -> FloatArray(poly.size * 2) { poly[it / 2][it % 2].toFloat() } }
+            canvas.template(polys, centre, Performer.STEP.toFloat())
+        }
 
         /** The outline of a styled glyph as seal polygons: x, z pairs in mm about the cell centre, as it reads on paper. */
         fun sealPolys(glyph: StyledGlyph): List<FloatArray> = glyph.strokes.flatMap { st ->

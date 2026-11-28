@@ -165,25 +165,37 @@ internal fun schoolName(s: School): String = rs(when (s.id) { "liu" -> R.string.
 internal fun setName(i: Int): String = rs(Lessons.SETS.getOrNull(i)?.let { SET_NAMES[it.id] } ?: R.string.set_mine)
 
 private val SET_NAMES = mapOf(
-    "basics" to R.string.set_basics, "count" to R.string.set_count, "people" to R.string.set_people, "nature" to R.string.set_nature, "yong" to R.string.set_yong,
-    "daily" to R.string.set_daily, "door" to R.string.set_door, "thousand" to R.string.set_thousand, "duobao" to R.string.set_duobao, "qinli" to R.string.set_qinli,
-    "xuanmi" to R.string.set_xuanmi, "jiucheng" to R.string.set_jiucheng, "danba" to R.string.set_danba, "sanmen" to R.string.set_sanmen,
+    "basics" to R.string.set_basics, "count" to R.string.set_count, "people" to R.string.set_people, "nature" to R.string.set_nature,
+    "daily" to R.string.set_daily, "door" to R.string.set_door, "duobao" to R.string.set_duobao, "qinli" to R.string.set_qinli,
+    "xuanmi" to R.string.set_xuanmi, "jiucheng" to R.string.set_jiucheng, "danba" to R.string.set_danba,
 )
 private val SET_SLOGANS = mapOf(
-    "basics" to R.string.set_basics_slogan, "count" to R.string.set_count_slogan, "people" to R.string.set_people_slogan, "nature" to R.string.set_nature_slogan, "yong" to R.string.set_yong_slogan,
-    "daily" to R.string.set_daily_slogan, "door" to R.string.set_door_slogan, "thousand" to R.string.set_thousand_slogan, "duobao" to R.string.set_duobao_slogan, "qinli" to R.string.set_qinli_slogan,
-    "xuanmi" to R.string.set_xuanmi_slogan, "jiucheng" to R.string.set_jiucheng_slogan, "danba" to R.string.set_danba_slogan, "sanmen" to R.string.set_sanmen_slogan,
+    "basics" to R.string.set_basics_slogan, "count" to R.string.set_count_slogan, "people" to R.string.set_people_slogan, "nature" to R.string.set_nature_slogan,
+    "daily" to R.string.set_daily_slogan, "door" to R.string.set_door_slogan, "duobao" to R.string.set_duobao_slogan, "qinli" to R.string.set_qinli_slogan,
+    "xuanmi" to R.string.set_xuanmi_slogan, "jiucheng" to R.string.set_jiucheng_slogan, "danba" to R.string.set_danba_slogan,
 )
 internal val SET_SOURCES = mapOf(
-    "basics" to R.string.set_basics_source, "count" to R.string.set_count_source, "people" to R.string.set_people_source, "nature" to R.string.set_nature_source, "yong" to R.string.set_yong_source,
-    "daily" to R.string.set_daily_source, "door" to R.string.set_door_source, "thousand" to R.string.set_thousand_source, "duobao" to R.string.set_duobao_source, "qinli" to R.string.set_qinli_source,
-    "xuanmi" to R.string.set_xuanmi_source, "jiucheng" to R.string.set_jiucheng_source, "danba" to R.string.set_danba_source, "sanmen" to R.string.set_sanmen_source,
+    "basics" to R.string.set_basics_source, "count" to R.string.set_count_source, "people" to R.string.set_people_source, "nature" to R.string.set_nature_source,
+    "daily" to R.string.set_daily_source, "door" to R.string.set_door_source, "duobao" to R.string.set_duobao_source, "qinli" to R.string.set_qinli_source,
+    "xuanmi" to R.string.set_xuanmi_source, "jiucheng" to R.string.set_jiucheng_source, "danba" to R.string.set_danba_source,
+)
+
+/** v0.3: where the character on the paper comes from: the stele's own character, or computed (写任意字 only). */
+@Composable
+internal fun sourceNote(item: Item, school: School): String {
+    val r = Lessons.rubbingFor(item, Content.rubbings, school)
+    val title = r?.let { STELE_TITLES[it.stele] }
+    return if (title != null) rs(R.string.done_note_rubbing, schoolName(school), rs(title)) else rs(R.string.done_note, schoolName(school))
+}
+
+private val STELE_TITLES = mapOf(
+    "qinli" to R.string.stele_qinli, "duobao" to R.string.stele_duobao, "xuanmi" to R.string.stele_xuanmi, "jiucheng" to R.string.stele_jiucheng, "danba" to R.string.stele_danba,
 )
 
 /** Full title of a classic: transliteration + translation in English (q3-2), title + calligrapher + year in Chinese. */
 internal val SET_FULL = mapOf(
-    "thousand" to R.string.set_thousand_full, "duobao" to R.string.set_duobao_full, "qinli" to R.string.set_qinli_full, "xuanmi" to R.string.set_xuanmi_full,
-    "jiucheng" to R.string.set_jiucheng_full, "danba" to R.string.set_danba_full, "sanmen" to R.string.set_sanmen_full,
+    "duobao" to R.string.set_duobao_full, "qinli" to R.string.set_qinli_full, "xuanmi" to R.string.set_xuanmi_full,
+    "jiucheng" to R.string.set_jiucheng_full, "danba" to R.string.set_danba_full,
 )
 
 /** The row after the built-in sets is 我的 (any character / my copybook image). */
@@ -410,7 +422,7 @@ private fun MineCards(state: BtUiState, onEvent: (Ev) -> Unit) {
 @Composable
 private fun SchoolPage(state: BtUiState, onEvent: (Ev) -> Unit) {
     Page(rs(R.string.school_title), leading = { BackKey("school_back") { onEvent(Ev.PickSchool(null)) } }) {
-        val sample = Item.char("永")
+        val sample = Item.char("大")
         School.ALL.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
                 row.forEach { sc ->
@@ -564,7 +576,7 @@ private fun DonePage(state: BtUiState, onEvent: (Ev) -> Unit) {
         // round 2, q1-7: the full-sheet message as a bar (S10b was short in Chinese)
         if (full) InlineBar(rs(R.string.paper_full), "paper_full", warn = true)
         SwitchRow(rs(if (state.compare) R.string.compare_on else R.string.compare_off), state.compare, "compare") { onEvent(Ev.SetCompare(it)) }
-        Small(rs(R.string.done_note, schoolName(state.school)), "done_note", 3, TextAlign.Start)
+        Small(sourceNote(item, state.school), "done_note", 3, TextAlign.Start)
     }
 }
 

@@ -202,9 +202,10 @@ class WatchSessionTest {
         s.player.scrubBy(axis.along(axis.axis * 0.10f))
         assertEquals(st.to + 1, s.player.head)
         // straight up or along the line of sight: no change
-        s.player.scrubBy(axis.along(axis.axis * 0.05f))
+        // 0.04 m, not 0.05: half a stroke can land exactly on a rounding boundary when the frame count is odd
+        s.player.scrubBy(axis.along(axis.axis * 0.04f))
         val mid = s.player.head
-        s.player.scrubBy(axis.along(axis.axis * 0.05f + Vec3(0f, 0.2f, 0f) + Vec3(0.6f, 0f, 0.8f) * 0.2f))
+        s.player.scrubBy(axis.along(axis.axis * 0.04f + Vec3(0f, 0.2f, 0f) + Vec3(0.6f, 0f, 0.8f) * 0.2f))
         assertEquals(mid, s.player.head)
         // back to the left of the press: rewinds to the stroke's start, the sheet is redone
         val epoch = s.player.inkEpoch

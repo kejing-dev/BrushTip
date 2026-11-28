@@ -41,7 +41,7 @@ class WorksStore(context: Context, private val io: CoroutineDispatcher = Dispatc
      * Replaces the sheet of the same character and school and drops the oldest beyond 20. Null when the write failed
      * (nothing changed then).
      */
-    suspend fun save(char: String, schoolId: String, argb: IntArray, sizePx: Int, timestamp: Long = System.currentTimeMillis()): WorkEntry? =
+    suspend fun save(char: String, schoolId: String, argb: IntArray, sizePx: Int, timestamp: Long = System.currentTimeMillis(), plain: IntArray? = null): WorkEntry? =
         withContext(io) {
             mutex.withLock {
                 runCatching {
@@ -61,10 +61,15 @@ class WorksStore(context: Context, private val io: CoroutineDispatcher = Dispatc
                         target.delete()
                         check(tmp.renameTo(target)) { "rename failed" }
                     }
+                    // the same sheet before the seal went on: a new name seal can be printed on it later (restamp)
+                    if (plain != null && plain.size >= sizePx * sizePx) runCatching { writePng(File(dir, plainName(entry)), plain, sizePx) }.onFailure { BtLog.w("WORKS plain copy failed: $it") }
                     val change = load().add(entry)
                     writeIndex(change.works)
                     // the entry itself is in `removed` when the same id was saved twice: its file was just rewritten
-                    change.removed.filter { it.fileName != entry.fileName }.forEach { File(dir, it.fileName).delete() }
+                    change.removed.filter { it.fileName != entry.fileName }.forEach {
+                        File(dir, it.fileName).delete()
+                        File(dir, plainName(it)).delete()
+                    }
                     BtLog.i("WORKS saved ${entry.id} char=$char school=$schoolId kept=${change.works.size} dropped=${change.removed.size}")
                     entry
                 }.onFailure { BtLog.e("WORKS save failed: $it", it) }.getOrNull()
@@ -78,7 +83,10 @@ class WorksStore(context: Context, private val io: CoroutineDispatcher = Dispatc
                 val change = load().remove(id)
                 if (change.removed.isEmpty()) return@runCatching false
                 writeIndex(change.works)
-                change.removed.forEach { File(dir, it.fileName).delete() }
+                change.removed.forEach {
+                    File(dir, it.fileName).delete()
+                    File(dir, plainName(it)).delete()
+                }
                 BtLog.i("WORKS deleted $id kept=${change.works.size}")
                 true
             }.onFailure { BtLog.e("WORKS delete failed: $it", it) }.getOrDefault(false)
@@ -103,6 +111,58 @@ class WorksStore(context: Context, private val io: CoroutineDispatcher = Dispatc
             }
             BitmapFactory.decodeFile(f.path, opts)
         }.onFailure { BtLog.e("WORKS load failed: $it", it) }.getOrNull()
+    }
+
+    /**
+     * Prints another seal on every saved sheet that has its unsealed copy ([stamp] gets the sheet as opaque ARGB,
+     * `sizePx` square, and prints into it). Returns how many sheets were re-sealed and how many could not be (saved
+     * before v0.3.1, no unsealed copy).
+     */
+    suspend fun restamp(stamp: (argb: IntArray, sizePx: Int) -> Unit): Pair<Int, Int> = withContext(io) {
+        mutex.withLock {
+            var done = 0
+            var kept = 0
+            for (e in load().entries) {
+                val plain = File(dir, plainName(e))
+                if (!plain.isFile) {
+                    kept++
+                    continue
+                }
+                runCatching {
+                    val bmp = BitmapFactory.decodeFile(plain.path) ?: error("unreadable ${plain.name}")
+                    val n = bmp.width
+                    check(n > 0 && bmp.height == n) { "not square" }
+                    val argb = IntArray(n * n)
+                    bmp.getPixels(argb, 0, n, 0, 0, n, n)
+                    bmp.recycle()
+                    stamp(argb, n)
+                    writePng(File(dir, e.fileName), argb, n)
+                    done++
+                }.onFailure {
+                    kept++
+                    BtLog.w("WORKS restamp ${e.id} failed: $it")
+                }
+            }
+            BtLog.i("WORKS restamp done=$done kept=$kept")
+            done to kept
+        }
+    }
+
+    private fun plainName(e: WorkEntry): String = e.fileName.removeSuffix(".png") + "-plain.png"
+
+    private fun writePng(target: File, argb: IntArray, sizePx: Int) {
+        val bitmap = Bitmap.createBitmap(argb, sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val tmp = File(dir, target.name + ".tmp")
+        try {
+            val ok = tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            check(ok) { "png encoder refused" }
+        } finally {
+            bitmap.recycle()
+        }
+        if (!tmp.renameTo(target)) {
+            target.delete()
+            check(tmp.renameTo(target)) { "rename failed" }
+        }
     }
 
     /** The sheet for a window page (`Image(bitmap = …)`). */

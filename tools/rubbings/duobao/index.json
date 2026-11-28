@@ -1,0 +1,1265 @@
+{
+ "stele": "duobao",
+ "school": "yan",
+ "title": "《多宝塔碑》",
+ "author": "颜真卿",
+ "year": 752,
+ "edition": "明拓本 · 故宫博物院藏（签题「宋拓千福寺多寶塔感應碑」）",
+ "source": {
+  "file": "File:多宝塔碑.唐.颜真卿.书.明拓本.故宫博物院藏.pdf",
+  "url": "https://commons.wikimedia.org/wiki/File:%E5%A4%9A%E5%AE%9D%E5%A1%94%E7%A2%91.%E5%94%90.%E9%A2%9C%E7%9C%9F%E5%8D%BF.%E4%B9%A6.%E6%98%8E%E6%8B%93%E6%9C%AC.%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.pdf",
+  "license": "Public domain",
+  "credit": "Palace Museum, Beijing (https://www.dpm.org.cn/collection/impres/234169.html), via Wikimedia Commons; PDF pages rendered at 3840 px width by Commons"
+ },
+ "chars": {
+  "千": {
+   "page": 8,
+   "box": [
+    987,
+    504,
+    1202,
+    715
+   ],
+   "srcSize": [
+    215,
+    211
+   ],
+   "aspect": 1.019,
+   "form": "千",
+   "note": "text #364 (context 利見千福黙); album page 8, column 7 (right-to-left), char 1"
+  },
+  "多": {
+   "page": 14,
+   "box": [
+    2630,
+    2323,
+    2821,
+    2551
+   ],
+   "srcSize": [
+    191,
+    228
+   ],
+   "aspect": 0.8377,
+   "form": "多",
+   "note": "text #715 (context 下迎多寳塔); album page 14, column 2 (right-to-left), char 8"
+  },
+  "寺": {
+   "page": 3,
+   "box": [
+    2878,
+    2082,
+    3115,
+    2324
+   ],
+   "srcSize": [
+    237,
+    242
+   ],
+   "aspect": 0.9793,
+   "form": "寺",
+   "note": "text #6 (context 千福寺多寶); album page 3, column 1 (right-to-left), char 7"
+  },
+  "西": {
+   "page": 3,
+   "box": [
+    2877,
+    1042,
+    3108,
+    1221
+   ],
+   "srcSize": [
+    231,
+    179
+   ],
+   "aspect": 1.2905,
+   "form": "西",
+   "note": "text #2 (context 大唐西京千); album page 3, column 1 (right-to-left), char 3; from the first-line title 大唐西京千福寺…, carved with 襾-style top"
+  },
+  "佛": {
+   "page": 3,
+   "box": [
+    2608,
+    767,
+    2826,
+    988
+   ],
+   "srcSize": [
+    218,
+    221
+   ],
+   "aspect": 0.9864,
+   "form": "佛",
+   "note": "text #9 (context 多寶佛塔感); album page 3, column 2 (right-to-left), char 2"
+  },
+  "法": {
+   "page": 9,
+   "box": [
+    1241,
+    1823,
+    1486,
+    2034
+   ],
+   "srcSize": [
+    245,
+    211
+   ],
+   "aspect": 1.1611,
+   "form": "法",
+   "note": "text #425 (context 人名法相先); album page 9, column 6 (right-to-left), char 6"
+  },
+  "妙": {
+   "page": 30,
+   "box": [
+    2632,
+    1850,
+    2884,
+    2058
+   ],
+   "srcSize": [
+    252,
+    208
+   ],
+   "aspect": 1.2115,
+   "form": "妙",
+   "note": "text #1737 (context 佛有妙法比); album page 30, column 2 (right-to-left), char 6"
+  },
+  "塔": {
+   "page": 3,
+   "box": [
+    2604,
+    1028,
+    2871,
+    1255
+   ],
+   "srcSize": [
+    267,
+    227
+   ],
+   "aspect": 1.1762,
+   "form": "塔",
+   "note": "text #10 (context 寶佛塔感應); album page 3, column 2 (right-to-left), char 3"
+  },
+  "感": {
+   "page": 3,
+   "box": [
+    2624,
+    1295,
+    2887,
+    1547
+   ],
+   "srcSize": [
+    263,
+    252
+   ],
+   "aspect": 1.0437,
+   "form": "感",
+   "note": "text #11 (context 佛塔感應碑); album page 3, column 2 (right-to-left), char 4"
+  },
+  "花": {
+   "page": 14,
+   "box": [
+    2613,
+    1008,
+    2854,
+    1242
+   ],
+   "srcSize": [
+    241,
+    234
+   ],
+   "aspect": 1.0299,
+   "form": "花",
+   "note": "text #710 (context 師扵花萼樓); album page 14, column 2 (right-to-left), char 3"
+  },
+  "光": {
+   "page": 15,
+   "box": [
+    1246,
+    510,
+    1492,
+    709
+   ],
+   "srcSize": [
+    246,
+    199
+   ],
+   "aspect": 1.2362,
+   "form": "光",
+   "note": "text #804 (context 佛之光利用); album page 15, column 6 (right-to-left), char 1"
+  },
+  "一": {
+   "page": 19,
+   "box": [
+    750,
+    1889,
+    968,
+    1965
+   ],
+   "srcSize": [
+    218,
+    76
+   ],
+   "aspect": 2.8684,
+   "form": "一",
+   "note": "text #1081 (context 華經一千部); album page 19, column 8 (right-to-left), char 6"
+  },
+  "二": {
+   "page": 24,
+   "box": [
+    2645,
+    2094,
+    2881,
+    2236
+   ],
+   "srcSize": [
+    236,
+    142
+   ],
+   "aspect": 1.662,
+   "form": "二",
+   "note": "text #1354 (context 奧祕二尊分); album page 24, column 2 (right-to-left), char 7"
+  },
+  "三": {
+   "page": 25,
+   "box": [
+    2364,
+    1528,
+    2590,
+    1710
+   ],
+   "srcSize": [
+    226,
+    182
+   ],
+   "aspect": 1.2418,
+   "form": "三",
+   "note": "text #1424 (context 頓覆三千昔); album page 25, column 3 (right-to-left), char 5"
+  },
+  "四": {
+   "page": 15,
+   "box": [
+    2605,
+    1856,
+    2825,
+    1990
+   ],
+   "srcSize": [
+    220,
+    134
+   ],
+   "aspect": 1.6418,
+   "form": "四",
+   "note": "text #777 (context 僧道四部會); album page 15, column 2 (right-to-left), char 6"
+  },
+  "五": {
+   "page": 15,
+   "box": [
+    2327,
+    1551,
+    2592,
+    1751
+   ],
+   "srcSize": [
+    265,
+    200
+   ],
+   "aspect": 1.325,
+   "form": "五",
+   "note": "text #784 (context 人有五色雲); album page 15, column 3 (right-to-left), char 5"
+  },
+  "六": {
+   "page": 8,
+   "box": [
+    2908,
+    1565,
+    3128,
+    1736
+   ],
+   "srcSize": [
+    220,
+    171
+   ],
+   "aspect": 1.2865,
+   "form": "六",
+   "note": "text #320 (context 期滿六年誓); album page 8, column 1 (right-to-left), char 5"
+  },
+  "十": {
+   "page": 4,
+   "box": [
+    2346,
+    1587,
+    2570,
+    1788
+   ],
+   "srcSize": [
+    224,
+    201
+   ],
+   "aspect": 1.1144,
+   "form": "十",
+   "note": "text #80 (context 資乎十力弘); album page 4, column 3 (right-to-left), char 5"
+  },
+  "百": {
+   "page": 18,
+   "box": [
+    2888,
+    2091,
+    3106,
+    2289
+   ],
+   "srcSize": [
+    218,
+    198
+   ],
+   "aspect": 1.101,
+   "form": "百",
+   "note": "text #962 (context 降一百八粒); album page 18, column 1 (right-to-left), char 7"
+  },
+  "上": {
+   "page": 19,
+   "box": [
+    1009,
+    1330,
+    1234,
+    1518
+   ],
+   "srcSize": [
+    225,
+    188
+   ],
+   "aspect": 1.1968,
+   "form": "上",
+   "note": "text #1071 (context 為主上及蒼); album page 19, column 7 (right-to-left), char 4"
+  },
+  "下": {
+   "page": 7,
+   "box": [
+    963,
+    2084,
+    1222,
+    2296
+   ],
+   "srcSize": [
+    259,
+    212
+   ],
+   "aspect": 1.2217,
+   "form": "下",
+   "note": "text #306 (context 中淚下如雨); album page 7, column 7 (right-to-left), char 7"
+  },
+  "中": {
+   "page": 3,
+   "box": [
+    973,
+    1601,
+    1161,
+    1805
+   ],
+   "srcSize": [
+    188,
+    204
+   ],
+   "aspect": 0.9216,
+   "form": "中",
+   "note": "text #48 (context 官郎中東海); album page 3, column 7 (right-to-left), char 5"
+  },
+  "人": {
+   "page": 15,
+   "box": [
+    2346,
+    1033,
+    2598,
+    1203
+   ],
+   "srcSize": [
+    252,
+    170
+   ],
+   "aspect": 1.4824,
+   "form": "人",
+   "note": "text #782 (context 逾萬人有五); album page 15, column 3 (right-to-left), char 3"
+  },
+  "大": {
+   "page": 17,
+   "box": [
+    2376,
+    2310,
+    2607,
+    2528
+   ],
+   "srcSize": [
+    231,
+    218
+   ],
+   "aspect": 1.0596,
+   "form": "大",
+   "note": "text #915 (context 同行大德四); album page 17, column 3 (right-to-left), char 8"
+  },
+  "天": {
+   "page": 11,
+   "box": [
+    1273,
+    2059,
+    1517,
+    2278
+   ],
+   "srcSize": [
+    244,
+    219
+   ],
+   "aspect": 1.1142,
+   "form": "天",
+   "note": "text #554 (context 半至天寳元); album page 11, column 6 (right-to-left), char 7"
+  },
+  "夫": {
+   "page": 19,
+   "box": [
+    2108,
+    2053,
+    2324,
+    2277
+   ],
+   "srcSize": [
+    216,
+    224
+   ],
+   "aspect": 0.9643,
+   "form": "夫",
+   "note": "text #1050 (context 也使夫舟遷); album page 19, column 4 (right-to-left), char 7"
+  },
+  "子": {
+   "page": 25,
+   "box": [
+    2607,
+    1800,
+    2856,
+    2016
+   ],
+   "srcSize": [
+    249,
+    216
+   ],
+   "aspect": 1.1528,
+   "form": "子",
+   "note": "text #1417 (context 入芥子寳盖); album page 25, column 2 (right-to-left), char 6"
+  },
+  "日": {
+   "page": 12,
+   "box": [
+    1311,
+    512,
+    1448,
+    683
+   ],
+   "srcSize": [
+    137,
+    171
+   ],
+   "aspect": 0.8012,
+   "form": "日",
+   "note": "text #612 (context 肖其日賜錢); album page 12, column 6 (right-to-left), char 1"
+  },
+  "月": {
+   "page": 12,
+   "box": [
+    2879,
+    1829,
+    3064,
+    2072
+   ],
+   "srcSize": [
+    185,
+    243
+   ],
+   "aspect": 0.7613,
+   "form": "月",
+   "note": "text #577 (context 夢七月十三); album page 12, column 1 (right-to-left), char 6"
+  },
+  "山": {
+   "page": 24,
+   "box": [
+    2386,
+    1832,
+    2584,
+    1994
+   ],
+   "srcSize": [
+    198,
+    162
+   ],
+   "aspect": 1.2222,
+   "form": "山",
+   "note": "text #1361 (context 對鷲山千帙); album page 24, column 3 (right-to-left), char 6"
+  },
+  "水": {
+   "page": 10,
+   "box": [
+    2866,
+    717,
+    3131,
+    936
+   ],
+   "srcSize": [
+    265,
+    219
+   ],
+   "aspect": 1.21,
+   "form": "水",
+   "note": "text #445 (context 竊以水流開); album page 10, column 1 (right-to-left), char 2"
+  },
+  "雨": {
+   "page": 7,
+   "box": [
+    735,
+    519,
+    916,
+    713
+   ],
+   "srcSize": [
+    181,
+    194
+   ],
+   "aspect": 0.933,
+   "form": "雨",
+   "note": "text #308 (context 下如雨遂布); album page 7, column 8 (right-to-left), char 1"
+  },
+  "金": {
+   "page": 6,
+   "box": [
+    2362,
+    747,
+    2631,
+    974
+   ],
+   "srcSize": [
+    269,
+    227
+   ],
+   "aspect": 1.185,
+   "form": "金",
+   "note": "text #205 (context 如識金環摠); album page 6, column 3 (right-to-left), char 2"
+  },
+  "王": {
+   "page": 15,
+   "box": [
+    1287,
+    2046,
+    1474,
+    2242
+   ],
+   "srcSize": [
+    187,
+    196
+   ],
+   "aspect": 0.9541,
+   "form": "王",
+   "note": "text #810 (context 于法王禪師); album page 15, column 6 (right-to-left), char 7"
+  },
+  "正": {
+   "page": 30,
+   "box": [
+    1025,
+    1042,
+    1237,
+    1208
+   ],
+   "srcSize": [
+    212,
+    166
+   ],
+   "aspect": 1.2771,
+   "form": "正",
+   "note": "text #1773 (context 發行正勤緬); album page 30, column 7 (right-to-left), char 3; carved in the Tang variant shape (looks like 㱏/疋-bottom), not the modern 正"
+  },
+  "文": {
+   "page": 14,
+   "box": [
+    989,
+    1020,
+    1227,
+    1246
+   ],
+   "srcSize": [
+    238,
+    226
+   ],
+   "aspect": 1.0531,
+   "form": "文",
+   "note": "text #750 (context 象天文挂塔); album page 14, column 7 (right-to-left), char 3"
+  },
+  "心": {
+   "page": 8,
+   "box": [
+    977,
+    1846,
+    1208,
+    1992
+   ],
+   "srcSize": [
+    231,
+    146
+   ],
+   "aspect": 1.5822,
+   "form": "心",
+   "note": "text #369 (context 議扵心時千); album page 8, column 7 (right-to-left), char 6"
+  },
+  "生": {
+   "page": 7,
+   "box": [
+    976,
+    1044,
+    1168,
+    1235
+   ],
+   "srcSize": [
+    192,
+    191
+   ],
+   "aspect": 1.0052,
+   "form": "生",
+   "note": "text #302 (context 深悲生悟中); album page 7, column 7 (right-to-left), char 3"
+  },
+  "出": {
+   "page": 6,
+   "box": [
+    2935,
+    766,
+    3101,
+    958
+   ],
+   "srcSize": [
+    166,
+    192
+   ],
+   "aspect": 0.8646,
+   "form": "出",
+   "note": "text #189 (context 自誓出家禮); album page 6, column 1 (right-to-left), char 2"
+  },
+  "方": {
+   "page": 24,
+   "box": [
+    993,
+    2072,
+    1272,
+    2301
+   ],
+   "srcSize": [
+    279,
+    229
+   ],
+   "aspect": 1.2183,
+   "form": "方",
+   "note": "text #1394 (context 森羅方寸千); album page 24, column 7 (right-to-left), char 7"
+  },
+  "之": {
+   "page": 5,
+   "box": [
+    1244,
+    1040,
+    1507,
+    1241
+   ],
+   "srcSize": [
+    263,
+    201
+   ],
+   "aspect": 1.3085,
+   "form": "之",
+   "note": "text #166 (context 豫章之楨幹); album page 5, column 6 (right-to-left), char 3"
+  },
+  "不": {
+   "page": 16,
+   "box": [
+    746,
+    2076,
+    955,
+    2278
+   ],
+   "srcSize": [
+    209,
+    202
+   ],
+   "aspect": 1.0347,
+   "form": "不",
+   "note": "text #890 (context 香煙不斷經); album page 16, column 8 (right-to-left), char 7"
+  },
+  "也": {
+   "page": 4,
+   "box": [
+    1247,
+    524,
+    1520,
+    693
+   ],
+   "srcSize": [
+    273,
+    169
+   ],
+   "aspect": 1.6154,
+   "form": "也",
+   "note": "text #100 (context 平人也祖父); album page 4, column 6 (right-to-left), char 1"
+  },
+  "我": {
+   "page": 13,
+   "box": [
+    2340,
+    2046,
+    2599,
+    2313
+   ],
+   "srcSize": [
+    259,
+    267
+   ],
+   "aspect": 0.97,
+   "form": "我",
+   "note": "text #658 (context 初流我皇天); album page 13, column 3 (right-to-left), char 7"
+  },
+  "在": {
+   "page": 6,
+   "box": [
+    2642,
+    756,
+    2867,
+    967
+   ],
+   "srcSize": [
+    225,
+    211
+   ],
+   "aspect": 1.0664,
+   "form": "在",
+   "note": "text #197 (context 法華在手宿); album page 6, column 2 (right-to-left), char 2"
+  },
+  "是": {
+   "page": 10,
+   "box": [
+    724,
+    740,
+    937,
+    981
+   ],
+   "srcSize": [
+    213,
+    241
+   ],
+   "aspect": 0.8838,
+   "form": "是",
+   "note": "text #501 (context 憑憑是板是); album page 10, column 8 (right-to-left), char 2"
+  },
+  "来": {
+   "page": 25,
+   "box": [
+    1273,
+    711,
+    1523,
+    984
+   ],
+   "srcSize": [
+    250,
+    273
+   ],
+   "aspect": 0.9158,
+   "form": "来",
+   "note": "text #1445 (context 者尓来寂寥); album page 25, column 6 (right-to-left), char 2"
+  },
+  "有": {
+   "page": 5,
+   "box": [
+    2896,
+    728,
+    3121,
+    947
+   ],
+   "srcSize": [
+    225,
+    219
+   ],
+   "aspect": 1.0274,
+   "form": "有",
+   "note": "text #125 (context 覺而有娠是); album page 5, column 1 (right-to-left), char 2"
+  },
+  "安": {
+   "page": 11,
+   "box": [
+    991,
+    2339,
+    1242,
+    2553
+   ],
+   "srcSize": [
+    251,
+    214
+   ],
+   "aspect": 1.1729,
+   "form": "安",
+   "note": "text #563 (context 木肈安相輪); album page 11, column 7 (right-to-left), char 8"
+  },
+  "家": {
+   "page": 6,
+   "box": [
+    2919,
+    991,
+    3146,
+    1255
+   ],
+   "srcSize": [
+    227,
+    264
+   ],
+   "aspect": 0.8598,
+   "form": "家",
+   "note": "text #190 (context 誓出家禮藏); album page 6, column 1 (right-to-left), char 3"
+  },
+  "福": {
+   "page": 8,
+   "box": [
+    967,
+    750,
+    1216,
+    977
+   ],
+   "srcSize": [
+    249,
+    227
+   ],
+   "aspect": 1.0969,
+   "form": "福",
+   "note": "text #365 (context 見千福黙議); album page 8, column 7 (right-to-left), char 2"
+  },
+  "高": {
+   "page": 4,
+   "box": [
+    978,
+    1797,
+    1226,
+    2059
+   ],
+   "srcSize": [
+    248,
+    262
+   ],
+   "aspect": 0.9466,
+   "form": "髙",
+   "note": "text #113 (context 胤母髙氏久); album page 4, column 7 (right-to-left), char 6; carved as 髙 (common variant)"
+  },
+  "年": {
+   "page": 6,
+   "box": [
+    1251,
+    1512,
+    1510,
+    1765
+   ],
+   "srcSize": [
+    259,
+    253
+   ],
+   "aspect": 1.0237,
+   "form": "年",
+   "note": "text #232 (context 具之年昇座); album page 6, column 6 (right-to-left), char 5"
+  },
+  "成": {
+   "page": 10,
+   "box": [
+    2355,
+    1009,
+    2580,
+    1224
+   ],
+   "srcSize": [
+    225,
+    215
+   ],
+   "aspect": 1.0465,
+   "form": "成",
+   "note": "text #462 (context 於有成燈眀); album page 10, column 3 (right-to-left), char 3"
+  },
+  "名": {
+   "page": 28,
+   "box": [
+    1541,
+    2071,
+    1751,
+    2252
+   ],
+   "srcSize": [
+    210,
+    181
+   ],
+   "aspect": 1.1602,
+   "form": "名",
+   "note": "text #1634 (context 義㦯名高帝); album page 28, column 5 (right-to-left), char 7"
+  },
+  "言": {
+   "page": 28,
+   "box": [
+    2898,
+    2339,
+    3115,
+    2570
+   ],
+   "srcSize": [
+    217,
+    231
+   ],
+   "aspect": 0.9394,
+   "form": "言",
+   "note": "text #1603 (context 相未言而降); album page 28, column 1 (right-to-left), char 8"
+  },
+  "工": {
+   "page": 11,
+   "box": [
+    2614,
+    781,
+    2852,
+    947
+   ],
+   "srcSize": [
+    238,
+    166
+   ],
+   "aspect": 1.4337,
+   "form": "工",
+   "note": "text #517 (context 竭誠工乃用); album page 11, column 2 (right-to-left), char 2"
+  },
+  "士": {
+   "page": 8,
+   "box": [
+    2354,
+    783,
+    2575,
+    952
+   ],
+   "srcSize": [
+    221,
+    169
+   ],
+   "aspect": 1.3077,
+   "form": "士",
+   "note": "text #333 (context 及居士趙崇); album page 8, column 3 (right-to-left), char 2"
+  },
+  "南": {
+   "page": 3,
+   "box": [
+    2351,
+    499,
+    2584,
+    745
+   ],
+   "srcSize": [
+    233,
+    246
+   ],
+   "aspect": 0.9472,
+   "form": "南",
+   "note": "text #15 (context 碑文南陽岑); album page 3, column 3 (right-to-left), char 1"
+  },
+  "玉": {
+   "page": 28,
+   "box": [
+    2404,
+    2087,
+    2593,
+    2269
+   ],
+   "srcSize": [
+    189,
+    182
+   ],
+   "aspect": 1.0385,
+   "form": "玉",
+   "note": "text #1618 (context 師抱玉飛錫); album page 28, column 3 (right-to-left), char 7"
+  },
+  "同": {
+   "page": 16,
+   "box": [
+    2372,
+    2044,
+    2582,
+    2271
+   ],
+   "srcSize": [
+    210,
+    227
+   ],
+   "aspect": 0.9251,
+   "form": "同",
+   "note": "text #850 (context 夲期同行復); album page 16, column 3 (right-to-left), char 7"
+  },
+  "可": {
+   "page": 25,
+   "box": [
+    1016,
+    983,
+    1237,
+    1198
+   ],
+   "srcSize": [
+    221,
+    215
+   ],
+   "aspect": 1.0279,
+   "form": "可",
+   "note": "text #1454 (context 法不可以久); album page 25, column 7 (right-to-left), char 3"
+  },
+  "如": {
+   "page": 7,
+   "box": [
+    2349,
+    1842,
+    2620,
+    2033
+   ],
+   "srcSize": [
+    271,
+    191
+   ],
+   "aspect": 1.4188,
+   "form": "如",
+   "note": "text #273 (context 泊然如入禪); album page 7, column 3 (right-to-left), char 6"
+  },
+  "所": {
+   "page": 17,
+   "box": [
+    1282,
+    2066,
+    1486,
+    2264
+   ],
+   "srcSize": [
+    204,
+    198
+   ],
+   "aspect": 1.0303,
+   "form": "所",
+   "note": "text #938 (context 道場所感舎); album page 17, column 6 (right-to-left), char 7"
+  },
+  "至": {
+   "page": 10,
+   "box": [
+    2095,
+    1013,
+    2297,
+    1226
+   ],
+   "srcSize": [
+    202,
+    213
+   ],
+   "aspect": 0.9484,
+   "form": "至",
+   "note": "text #470 (context 盡非至徳精); album page 10, column 4 (right-to-left), char 3"
+  },
+  "以": {
+   "page": 16,
+   "box": [
+    2640,
+    2344,
+    2848,
+    2486
+   ],
+   "srcSize": [
+    208,
+    142
+   ],
+   "aspect": 1.4648,
+   "form": "以",
+   "note": "text #843 (context 菩薩以自强); album page 16, column 2 (right-to-left), char 8"
+  },
+  "而": {
+   "page": 22,
+   "box": [
+    1582,
+    2351,
+    1782,
+    2538
+   ],
+   "srcSize": [
+    200,
+    187
+   ],
+   "aspect": 1.0695,
+   "form": "而",
+   "note": "text #1251 (context 𠅘盈而媚空); album page 22, column 5 (right-to-left), char 8"
+  },
+  "其": {
+   "page": 9,
+   "box": [
+    965,
+    749,
+    1194,
+    986
+   ],
+   "srcSize": [
+    229,
+    237
+   ],
+   "aspect": 0.9662,
+   "form": "其",
+   "note": "text #429 (context 先扵其地復); album page 9, column 7 (right-to-left), char 2"
+  },
+  "者": {
+   "page": 29,
+   "box": [
+    1279,
+    2104,
+    1511,
+    2329
+   ],
+   "srcSize": [
+    232,
+    225
+   ],
+   "aspect": 1.0311,
+   "form": "者",
+   "note": "text #1706 (context 起因者相相); album page 29, column 6 (right-to-left), char 7"
+  },
+  "道": {
+   "page": 15,
+   "box": [
+    2596,
+    1540,
+    2858,
+    1796
+   ],
+   "srcSize": [
+    262,
+    256
+   ],
+   "aspect": 1.0234,
+   "form": "道",
+   "note": "text #776 (context 時僧道四部); album page 15, column 2 (right-to-left), char 5"
+  },
+  "事": {
+   "page": 23,
+   "box": [
+    749,
+    1511,
+    942,
+    1771
+   ],
+   "srcSize": [
+    193,
+    260
+   ],
+   "aspect": 0.7423,
+   "form": "事",
+   "note": "text #1336 (context 窮繪事之筆); album page 23, column 8 (right-to-left), char 5"
+  },
+  "相": {
+   "page": 11,
+   "box": [
+    1260,
+    1295,
+    1500,
+    1511
+   ],
+   "srcSize": [
+    240,
+    216
+   ],
+   "aspect": 1.1111,
+   "form": "相",
+   "note": "text #551 (context 聖凡相半至); album page 11, column 6 (right-to-left), char 4"
+  },
+  "海": {
+   "page": 3,
+   "box": [
+    941,
+    2107,
+    1199,
+    2342
+   ],
+   "srcSize": [
+    258,
+    235
+   ],
+   "aspect": 1.0979,
+   "form": "海",
+   "note": "text #50 (context 中東海徐浩); album page 3, column 7 (right-to-left), char 7"
+  },
+  "善": {
+   "page": 8,
+   "box": [
+    2071,
+    476,
+    2305,
+    714
+   ],
+   "srcSize": [
+    234,
+    238
+   ],
+   "aspect": 0.9832,
+   "form": "善",
+   "note": "text #340 (context 普意善来稽); album page 8, column 4 (right-to-left), char 1"
+  },
+  "理": {
+   "page": 28,
+   "box": [
+    736,
+    1050,
+    947,
+    1243
+   ],
+   "srcSize": [
+    211,
+    193
+   ],
+   "aspect": 1.0933,
+   "form": "理",
+   "note": "text #1654 (context 常之理門人); album page 28, column 8 (right-to-left), char 3"
+  },
+  "思": {
+   "page": 12,
+   "box": [
+    2633,
+    1860,
+    2833,
+    2050
+   ],
+   "srcSize": [
+    200,
+    190
+   ],
+   "aspect": 1.0526,
+   "form": "思",
+   "note": "text #585 (context 侍趙思偘求); album page 12, column 2 (right-to-left), char 6"
+  },
+  "地": {
+   "page": 8,
+   "box": [
+    1238,
+    1853,
+    1513,
+    2033
+   ],
+   "srcSize": [
+    275,
+    180
+   ],
+   "aspect": 1.5278,
+   "form": "地",
+   "note": "text #361 (context 塏之地利見); album page 8, column 6 (right-to-left), char 5"
+  },
+  "帝": {
+   "page": 31,
+   "box": [
+    2935,
+    2053,
+    3142,
+    2289
+   ],
+   "srcSize": [
+    207,
+    236
+   ],
+   "aspect": 0.8771,
+   "form": "帝",
+   "note": "text #1793 (context 乃昭帝夢福); album page 31, column 1 (right-to-left), char 7"
+  }
+ },
+ "pageNote": "page = PDF page number of the Commons file (album spread); box in pixels of the 3840px-wide Commons page render"
+}

@@ -46,4 +46,11 @@
     <string name="works_export_failed">没存上，再试一次。</string>
     <string name="works_deleted">删掉了。</string>
     <string name="works_hint">每个字只留最新一张，最多 20 张。</string>
+    <string name="seal_placeholder">署名，最多 4 个字</string>
+    <string name="seal_apply">刻章</string>
+    <string name="seal_busy">盖章中…</string>
+    <string name="seal_preview">印文：%1$s</string>
+    <string name="seal_set">印章刻好了，以后每张作品都盖这枚。</string>
+    <string name="seal_set_some">印章刻好了。旧作品还是旧章，把那个字重看一遍就换新。</string>
+    <string name="seal_empty">这几个字刻不了，换几个字试试。</string>
 </resources>

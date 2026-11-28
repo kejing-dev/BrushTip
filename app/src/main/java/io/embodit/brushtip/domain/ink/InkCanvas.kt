@@ -17,6 +17,7 @@ import kotlin.math.sqrt
  * One frame of the brush timeline (1/120 s): tip position on the paper in mm (origin = paper centre, +x = the
  * writer's right, +z = towards the writer), pressure [p] 0..1, tip speed [vMmS], tip height above the paper [hMm]
  * (≤ 0 = pressed in, > 0.3 mm = in the air), the timeline time this frame covers [dtSec] and the stroke it belongs to.
+ * [arcMm] is how far along the stroke's centre line the tip is (NaN when unknown: the canvas then finds it itself).
  */
 data class InkSample(
     val xMm: Float,
@@ -26,7 +27,36 @@ data class InkSample(
     val hMm: Float,
     val dtSec: Float,
     val strokeIndex: Int,
+    val arcMm: Float = Float.NaN,
 )
+
+/**
+ * The copybook outline of one stroke, cut to the canvas grid (v0.3.1, user 2026-11-26「运笔的时候墨水出来的和字帖不一样，
+ * 有的笔画不全会断或者少，有的……形成一个墨团」). With a template the stroke's ink is the outline itself: the brush only
+ * decides when each part shows. A pixel of the outline turns black when the round tip covers it, or at the latest when
+ * the tip has passed it along the centre line, so nothing of the stroke is left out and nothing lands outside it.
+ *
+ * [arc] holds, for each pixel of the box ([x0], [y0], [w] x [h]), the index of the nearest centre-line point ([pts], x, z
+ * pairs in mm every [stepMm]); -1 outside the outline. [order] lists the outline's pixels by that index.
+ */
+class StrokeTemplate internal constructor(
+    internal val x0: Int,
+    internal val y0: Int,
+    internal val w: Int,
+    internal val h: Int,
+    internal val arc: ShortArray,
+    internal val order: IntArray,
+    internal val pts: FloatArray,
+    val stepMm: Float,
+) {
+    /** Pixels of the outline. */
+    val pixelCount: Int
+        get() = order.size
+
+    /** Points of the centre line. */
+    val pointCount: Int
+        get() = pts.size / 2
+}
 
 /**
  * The paper canvas of the demo mode (ink-brush design `brushModel.render`): [paperMm] square at [pxPerMm] (240 mm × 4 =
@@ -136,6 +166,15 @@ class InkCanvas(
     private var bleedDrawnMm = 0f
     private val strokeBox = intArrayOf(n, n, -1, -1)
 
+    // copybook templates (writer lock): the stroke being written, the centre-line point the tip is at, the furthest
+    // one it reached and how far down [StrokeTemplate.order] is inked
+    @Volatile private var templates: List<StrokeTemplate?> = emptyList()
+    private var tpl: StrokeTemplate? = null
+    private var tplIdx = 0
+    private var tplReach = -1
+    private var tplPtr = 0
+    private var lastArc = Float.NaN
+
     // wet layer (tile locks of wetBox)
     private val wetBox = intArrayOf(n, n, -1, -1)
     private var wetStrength = 1f
@@ -207,7 +246,12 @@ class InkCanvas(
             lastA = 0f
             bleedRadiusMm = 0f
             bleedDrawnMm = 0f
+            tpl = templates.getOrNull(curStroke)
+            tplIdx = -1
+            tplReach = -1
+            tplPtr = 0
         }
+        val shape = tpl
         val limit = half - EDGE_MM
         val x = InkModel.clamp(sample.xMm, -limit, limit)
         val z = InkModel.clamp(sample.zMm, -limit, limit)
@@ -229,7 +273,12 @@ class InkCanvas(
             val sw = if (first) w else lastW + (w - lastW) * t
             pathMm += stepLen
             // the first touch has no direction yet: a plain dot, the streaks start with the movement
-            stamp(sx, sz, sw, a, if (first) 0f else f, rgb)
+            if (shape != null) {
+                val arc = if (first || lastArc.isNaN()) sample.arcMm else lastArc + (sample.arcMm - lastArc) * t
+                reveal(shape, sx, sz, sw, rgb, arc)
+            } else {
+                stamp(sx, sz, sw, a, if (first) 0f else f, rgb)
+            }
             load = max(0f, load - InkModel.inkUse(sw * stepLen))
         }
         inkLoad = load
@@ -241,7 +290,8 @@ class InkCanvas(
             bleedRadiusMm = 0f
             bleedDrawnMm = 0f
         }
-        if (dwell > InkModel.BLEED_DELAY && load > InkModel.EMPTY_LOAD) {
+        // a copybook stroke never bleeds past its outline
+        if (shape == null && dwell > InkModel.BLEED_DELAY && load > InkModel.EMPTY_LOAD) {
             val r = InkModel.bleedRadius(w, shade, load, dwell)
             if (r > bleedDrawnMm + BLEED_REDRAW_MM) {
                 bleed(x, z, r, w)
@@ -253,6 +303,7 @@ class InkCanvas(
         lastZ = z
         lastW = w
         lastA = a
+        lastArc = sample.arcMm
     }
 
     /** Ends the stroke and fixes the wet ring at once (before a save when no air frames follow). */
@@ -265,6 +316,11 @@ class InkCanvas(
         if (!down) return
         down = false
         lastWidthMm = 0f
+        // the tip lifts a hair before the very end of some strokes (捺, 出锋): what is left of the outline goes with it
+        tpl?.let { t ->
+            if (tplReach >= t.pointCount - 1 - (END_SLACK_MM / t.stepMm).toInt()) revealRest(t)
+        }
+        tpl = null
         val b = strokeBox
         if (b[2] >= 0) {
             tiles(b[0], b[1], b[2], b[3], true) {
@@ -326,6 +382,196 @@ class InkCanvas(
     // ------------------------------------------------------------------------------------------------ marks
 
     private fun toPx(mm: Float) = (mm + half) * px
+
+    /**
+     * The copybook outlines of the strokes, by stroke index (null = that stroke is drawn freely with round stamps).
+     * Set before the first frame of a sheet; [clear] keeps them.
+     */
+    fun setTemplates(list: List<StrokeTemplate?>) = synchronized(writer) { templates = list.toList() }
+
+    /**
+     * Cuts one stroke for [setTemplates]: [polysMm] are its closed outlines and [centreMm] the centre line the tip
+     * travels (both x, z pairs in paper mm, the centre line one point every [stepMm]). Null when nothing of the
+     * outline is on the sheet. Pure and thread-safe: build the templates off the frame loop.
+     */
+    fun template(polysMm: List<FloatArray>, centreMm: FloatArray, stepMm: Float = InkModel.STEP_MM): StrokeTemplate? {
+        val m = centreMm.size / 2
+        if (m < 1 || m > Short.MAX_VALUE) return null
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        val polys = polysMm.filter { it.size >= 6 }.map { q ->
+            FloatArray(q.size) { i ->
+                val v = toPx(q[i])
+                if (i % 2 == 0) {
+                    if (v < minX) minX = v
+                    if (v > maxX) maxX = v
+                } else {
+                    if (v < minY) minY = v
+                    if (v > maxY) maxY = v
+                }
+                v
+            }
+        }
+        if (polys.isEmpty()) return null
+        val edge = (EDGE_MM * px).toInt()
+        val bx0 = max(edge, floor(minX).toInt() - 1)
+        val by0 = max(edge, floor(minY).toInt() - 1)
+        val bx1 = min(n - 1 - edge, ceil(maxX).toInt() + 1)
+        val by1 = min(n - 1 - edge, ceil(maxY).toInt() + 1)
+        if (bx1 < bx0 || by1 < by0) return null
+        val raw = ByteArray(n * n)
+        InkRaster.fill(polys, n, raw)
+        // one pixel (0.25 mm) wider all round: the outlines of two strokes cut from the same ink meet with a hairline
+        // of paper between them, which would show as a white seam where they cross
+        val full = ByteArray(n * n)
+        for (y in max(0, by0 - 1)..min(n - 1, by1 + 1)) for (x in max(0, bx0 - 1)..min(n - 1, bx1 + 1)) {
+            var on = false
+            for (dy in -1..1) for (dx in -1..1) {
+                val yy = y + dy
+                val xx = x + dx
+                if (yy in 0 until n && xx in 0 until n && raw[yy * n + xx].toInt() != 0) on = true
+            }
+            if (on) full[y * n + x] = 1
+        }
+        val bw = bx1 - bx0 + 1
+        val bh = by1 - by0 + 1
+        val arc = ShortArray(bw * bh) { -1 }
+        // nearest centre-line point: a coarse pass over every 4th point, then the points round the best one
+        val cx = FloatArray(m) { toPx(centreMm[it * 2]) }
+        val cy = FloatArray(m) { toPx(centreMm[it * 2 + 1]) }
+        var count = 0
+        for (y in 0 until bh) for (x in 0 until bw) {
+            if (full[(by0 + y) * n + bx0 + x].toInt() == 0) continue
+            val fx = bx0 + x + 0.5f
+            val fy = by0 + y + 0.5f
+            var best = 0
+            var bd = Float.MAX_VALUE
+            var j = 0
+            while (j < m) {
+                val dx = cx[j] - fx
+                val dy = cy[j] - fy
+                val d = dx * dx + dy * dy
+                if (d < bd) {
+                    bd = d
+                    best = j
+                }
+                j += COARSE
+            }
+            for (k in max(0, best - COARSE + 1)..min(m - 1, best + COARSE - 1)) {
+                val dx = cx[k] - fx
+                val dy = cy[k] - fy
+                val d = dx * dx + dy * dy
+                if (d < bd) {
+                    bd = d
+                    best = k
+                }
+            }
+            arc[y * bw + x] = best.toShort()
+            count++
+        }
+        if (count == 0) return null
+        // counting sort by centre-line index
+        val start = IntArray(m + 1)
+        for (v in arc) if (v >= 0) start[v + 1]++
+        for (k in 0 until m) start[k + 1] += start[k]
+        val order = IntArray(count)
+        for (i in arc.indices) {
+            val v = arc[i].toInt()
+            if (v >= 0) order[start[v]++] = i
+        }
+        return StrokeTemplate(bx0, by0, bw, bh, arc, order, centreMm.copyOf(), stepMm)
+    }
+
+    /**
+     * One step of a copybook stroke: the outline under the round tip (width [wMm]) turns black, and so does every part
+     * of it the tip has already passed along the centre line, however far to the side it lies.
+     */
+    private fun reveal(t: StrokeTemplate, xMm: Float, zMm: Float, wMm: Float, rgb: Int, arcMm: Float) {
+        val m = t.pointCount
+        // where on the centre line the tip is. One step is at most 0.5 mm of path, so it is within a few points of
+        // where it was: a wider search would jump to the other arm of a stroke that folds back (撇折, 钩). A stroke
+        // starts in its first fifth (a tucked start touches down a little way in).
+        val from = if (tplIdx < 0) 0 else max(0, tplIdx - TRACK)
+        val to = if (tplIdx < 0) min(m - 1, max(FIRST_TRACK, m / 5)) else min(m - 1, tplIdx + TRACK)
+        var best = max(0, tplIdx)
+        if (!arcMm.isNaN()) {
+            // the timeline says where on the centre line the tip is
+            best = (arcMm / t.stepMm).roundToInt().coerceIn(0, m - 1)
+        } else {
+            var bd = Float.MAX_VALUE
+            for (j in from..to) {
+                val dx = t.pts[j * 2] - xMm
+                val dz = t.pts[j * 2 + 1] - zMm
+                val d = dx * dx + dz * dz
+                if (d < bd) {
+                    bd = d
+                    best = j
+                }
+            }
+        }
+        tplIdx = best
+        if (best > tplReach) tplReach = best
+        stampCount++
+        val cx = toPx(xMm)
+        val cy = toPx(zMm)
+        val r = max(0.5f, wMm * px / 2)
+        var x0 = floor(cx - r).toInt() - 1
+        var y0 = floor(cy - r).toInt() - 1
+        var x1 = ceil(cx + r).toInt() + 1
+        var y1 = ceil(cy + r).toInt() + 1
+        var end = tplPtr
+        while (end < t.order.size && t.arc[t.order[end]] <= tplReach) {
+            val li = t.order[end]
+            val gx = t.x0 + li % t.w
+            val gy = t.y0 + li / t.w
+            if (gx < x0) x0 = gx
+            if (gx > x1) x1 = gx
+            if (gy < y0) y0 = gy
+            if (gy > y1) y1 = gy
+            end++
+        }
+        // the tip only inks the part of the outline it is at, not another arm of the stroke that happens to lie under it
+        val lead = ((wMm + LEAD_MM) / t.stepMm).toInt()
+        tiles(x0, y0, x1, y1, true) {
+            for (k in tplPtr until end) {
+                val li = t.order[k]
+                val i = (t.y0 + li / t.w) * n + t.x0 + li % t.w
+                stroke[i] = Rgb.darken(stroke[i], rgb)
+            }
+            val rr = r * r
+            for (y in max(t.y0, floor(cy - r).toInt())..min(t.y0 + t.h - 1, ceil(cy + r).toInt())) {
+                val dy = y + 0.5f - cy
+                val hh = rr - dy * dy
+                if (hh < 0f) continue
+                val sq = sqrt(hh)
+                val row = (y - t.y0) * t.w - t.x0
+                for (x in max(t.x0, ceil(cx - sq - 0.5f).toInt())..min(t.x0 + t.w - 1, floor(cx + sq - 0.5f).toInt())) {
+                    val a = t.arc[row + x].toInt()
+                    if (a < 0 || a > best + lead || a < best - lead) continue
+                    val i = y * n + x
+                    stroke[i] = Rgb.darken(stroke[i], rgb)
+                }
+            }
+            grow(strokeBox, x0, y0, x1, y1)
+        }
+        tplPtr = end
+    }
+
+    private fun revealRest(t: StrokeTemplate) {
+        if (tplPtr >= t.order.size) return
+        val rgb = if (inkLoad < InkModel.EMPTY_LOAD) InkModel.SCRATCH_RGB else InkModel.inkRgb(shade)
+        tiles(t.x0, t.y0, t.x0 + t.w - 1, t.y0 + t.h - 1, true) {
+            for (k in tplPtr until t.order.size) {
+                val li = t.order[k]
+                val i = (t.y0 + li / t.w) * n + t.x0 + li % t.w
+                stroke[i] = Rgb.darken(stroke[i], rgb)
+            }
+            grow(strokeBox, t.x0, t.y0, t.x0 + t.w - 1, t.y0 + t.h - 1)
+        }
+        tplPtr = t.order.size
+    }
 
     /** One stamp: a disc of the stroke width, or, with flying white, only the bristles that still carry ink. */
     private fun stamp(xMm: Float, zMm: Float, wMm: Float, angle: Float, f: Float, rgb: Int) {
@@ -475,53 +721,8 @@ class InkCanvas(
         tiles(old.ox, old.oy, old.ox + old.n - 1, old.oy + old.n - 1, true) { seal = null }
     }
 
-    private fun sealMask(polys: List<FloatArray>, s: Int, progress: Float, extentMm: Float, fill: Float): ByteArray {
-        val mask = ByteArray(s * s) { 1 }
-        val k = s * fill / extentMm
-        val glyph = ByteArray(s * s)
-        InkRaster.fill(polys.map { q -> FloatArray(q.size) { i -> s / 2f + q[i] * k } }, s, glyph)
-        val b0 = max(1, (0.75f * px).toInt())
-        val b1 = max(b0 + 1, (1.6f * px).toInt())
-        // blotches: coarse value noise (1.5 mm cells) decides which parts of the face touch the paper first
-        val cell = max(2, (1.5f * px).roundToInt())
-        val gn = s / cell + 2
-        val rnd = Lcg(SEAL_SEED)
-        val coarse = FloatArray(gn * gn) { rnd.next() }
-        for (y in 0 until s) for (x in 0 until s) {
-            val i = y * s + x
-            val e = min(min(x, y), min(s - 1 - x, s - 1 - y))
-            if (glyph[i].toInt() != 0 || e in b0 until b1) {
-                mask[i] = 0
-                rnd.next()
-                continue
-            }
-            val gx = x / cell.toFloat()
-            val gy = y / cell.toFloat()
-            val ix = gx.toInt()
-            val iy = gy.toInt()
-            val fx = gx - ix
-            val fy = gy - iy
-            val top = coarse[iy * gn + ix] * (1 - fx) + coarse[iy * gn + ix + 1] * fx
-            val bottom = coarse[(iy + 1) * gn + ix] * (1 - fx) + coarse[(iy + 1) * gn + ix + 1] * fx
-            val v = 0.7f * (top * (1 - fy) + bottom * fy) + 0.3f * rnd.next()
-            if (v >= progress * 1.02f) mask[i] = 0
-        }
-        // a seal never prints perfectly: a few pinholes stay
-        val holes = Lcg(SEAL_SEED + 1)
-        repeat(10) {
-            val cx = holes.next() * s
-            val cy = holes.next() * s
-            val r = (0.15f + holes.next() * 0.25f) * px
-            for (y in max(0, floor(cy - r).toInt())..min(s - 1, ceil(cy + r).toInt())) {
-                for (x in max(0, floor(cx - r).toInt())..min(s - 1, ceil(cx + r).toInt())) {
-                    val dx = x + 0.5f - cx
-                    val dy = y + 0.5f - cy
-                    if (dx * dx + dy * dy <= r * r) mask[y * s + x] = 0
-                }
-            }
-        }
-        return mask
-    }
+    private fun sealMask(polys: List<FloatArray>, s: Int, progress: Float, extentMm: Float, fill: Float): ByteArray =
+        SealStamp.mask(polys, s, progress, extentMm, fill, px)
 
     // ------------------------------------------------------------------------------------------------ readers
 
@@ -568,11 +769,11 @@ class InkCanvas(
     }
 
     /** The whole sheet as opaque ARGB (`sizePx × sizePx`, row 0 = the far side): paper, grid if [withGrid], ink, seal. */
-    fun snapshotArgb(withGrid: Boolean = showGrid): IntArray {
+    fun snapshotArgb(withGrid: Boolean = showGrid, withSeal: Boolean = true): IntArray {
         val out = IntArray(n * n)
         val base = if (withGrid) gridded else paper
         tiles(0, 0, n - 1, n - 1, false) {
-            for (y in 0 until n) for (x in 0 until n) out[y * n + x] = pixel(x, y, base)
+            for (y in 0 until n) for (x in 0 until n) out[y * n + x] = pixel(x, y, base, withSeal)
         }
         return out
     }
@@ -596,10 +797,10 @@ class InkCanvas(
         return k
     }
 
-    private fun pixel(x: Int, y: Int, base: IntArray): Int {
+    private fun pixel(x: Int, y: Int, base: IntArray, withSeal: Boolean = true): Int {
         val i = y * n + x
         var c = Rgb.mul(base[i], inkAt(i))
-        val s = seal
+        val s = if (withSeal) seal else null
         if (s != null) {
             val sx = x - s.ox
             val sy = y - s.oy
@@ -656,6 +857,17 @@ class InkCanvas(
         /** Strokes stop this far from the paper edge. */
         const val EDGE_MM = 5f
 
+        /** Template tracking: the tip is looked for within 2 mm of centre line round where it was. */
+        private const val TRACK = 4
+        private const val FIRST_TRACK = 16
+        private const val COARSE = 4
+
+        /** The tip inks the outline up to its own width + 2 mm ahead of and behind where it is on the centre line. */
+        private const val LEAD_MM = 2f
+
+        /** A stroke that ends within 4 mm of its centre line's end is whole. */
+        private const val END_SLACK_MM = 4f
+
         private const val BRISTLES = 24
         private const val SOLID_BELOW = 0.04f
         private const val BLEED_LIGHTER = 0.4f
@@ -664,6 +876,97 @@ class InkCanvas(
         private const val SEAL_SEED = 7
         private val BRISTLE_O = FloatArray(BRISTLES) { (it + 0.5f) / BRISTLES - 0.5f }
         private val BRISTLE_T = Lcg(5).let { r -> FloatArray(BRISTLES) { r.next() } }
+    }
+}
+
+/**
+ * The seal print by itself (v0.3.1: the user's own name seal): the same blotchy cinnabar square the canvas prints,
+ * usable on a saved sheet and for the preview in the works page.
+ */
+object SealStamp {
+    private const val SEAL_SEED = 7
+
+    /**
+     * The print as a mask of [s] x [s] pixels (1 = cinnabar): the square with [polys] left white (they live in a
+     * square of [extentMm] about their own centre, scaled to [fill] of the face), a white line inside the rim, the
+     * blotches of a stone pressed in [progress] 0..1 and a few pinholes. [px] is pixels per mm.
+     */
+    fun mask(polys: List<FloatArray>, s: Int, progress: Float, extentMm: Float, fill: Float, px: Float): ByteArray {
+        val mask = ByteArray(s * s) { 1 }
+        val k = s * fill / extentMm
+        val glyph = ByteArray(s * s)
+        InkRaster.fill(polys.map { q -> FloatArray(q.size) { i -> s / 2f + q[i] * k } }, s, glyph)
+        val b0 = max(1, (0.75f * px).toInt())
+        val b1 = max(b0 + 1, (1.6f * px).toInt())
+        // blotches: coarse value noise (1.5 mm cells) decides which parts of the face touch the paper first
+        val cell = max(2, (1.5f * px).roundToInt())
+        val gn = s / cell + 2
+        val rnd = Lcg(SEAL_SEED)
+        val coarse = FloatArray(gn * gn) { rnd.next() }
+        for (y in 0 until s) for (x in 0 until s) {
+            val i = y * s + x
+            val e = min(min(x, y), min(s - 1 - x, s - 1 - y))
+            if (glyph[i].toInt() != 0 || e in b0 until b1) {
+                mask[i] = 0
+                rnd.next()
+                continue
+            }
+            val gx = x / cell.toFloat()
+            val gy = y / cell.toFloat()
+            val ix = gx.toInt()
+            val iy = gy.toInt()
+            val fx = gx - ix
+            val fy = gy - iy
+            val top = coarse[iy * gn + ix] * (1 - fx) + coarse[iy * gn + ix + 1] * fx
+            val bottom = coarse[(iy + 1) * gn + ix] * (1 - fx) + coarse[(iy + 1) * gn + ix + 1] * fx
+            val v = 0.7f * (top * (1 - fy) + bottom * fy) + 0.3f * rnd.next()
+            if (v >= progress * 1.02f) mask[i] = 0
+        }
+        // a seal never prints perfectly: a few pinholes stay
+        val holes = Lcg(SEAL_SEED + 1)
+        repeat(10) {
+            val cx = holes.next() * s
+            val cy = holes.next() * s
+            val r = (0.15f + holes.next() * 0.25f) * px
+            for (y in max(0, floor(cy - r).toInt())..min(s - 1, ceil(cy + r).toInt())) {
+                for (x in max(0, floor(cx - r).toInt())..min(s - 1, ceil(cx + r).toInt())) {
+                    val dx = x + 0.5f - cx
+                    val dy = y + 0.5f - cy
+                    if (dx * dx + dy * dy <= r * r) mask[y * s + x] = 0
+                }
+            }
+        }
+        return mask
+    }
+
+    /**
+     * Prints the seal onto a sheet saved without one: [argb] is [sizePx] square, opaque, row 0 the far edge, of a
+     * paper [paperMm] wide; the print is centred on ([centreXMm], [centreZMm]) from the paper centre.
+     */
+    fun stamp(
+        argb: IntArray, sizePx: Int, paperMm: Float, polys: List<FloatArray>, centreXMm: Float, centreZMm: Float,
+        sizeMm: Float = InkCanvas.SEAL_MM, polyExtentMm: Float = 200f, glyphFill: Float = 0.78f,
+    ) {
+        val px = sizePx / paperMm
+        val s = (sizeMm * px).roundToInt()
+        if (s <= 0) return
+        val ox = ((centreXMm + paperMm / 2) * px - s / 2f).roundToInt()
+        val oy = ((centreZMm + paperMm / 2) * px - s / 2f).roundToInt()
+        val m = mask(polys, s, 1f, polyExtentMm, glyphFill, px)
+        for (y in 0 until s) for (x in 0 until s) {
+            if (m[y * s + x].toInt() == 0) continue
+            val gx = ox + x
+            val gy = oy + y
+            if (gx !in 0 until sizePx || gy !in 0 until sizePx) continue
+            val i = gy * sizePx + gx
+            argb[i] = Rgb.mul(argb[i] and 0xFFFFFF, InkModel.SEAL_RGB) or Rgb.OPAQUE
+        }
+    }
+
+    /** The print alone as ARGB ([s] square): cinnabar on the paper colour, for the preview. */
+    fun art(polys: List<FloatArray>, s: Int, polyExtentMm: Float = 200f, glyphFill: Float = 0.78f): IntArray {
+        val m = mask(polys, s, 1f, polyExtentMm, glyphFill, s / InkCanvas.SEAL_MM)
+        return IntArray(s * s) { (if (m[it].toInt() != 0) Rgb.mul(InkModel.PAPER_RGB, InkModel.SEAL_RGB) else InkModel.PAPER_RGB) or Rgb.OPAQUE }
     }
 }
 

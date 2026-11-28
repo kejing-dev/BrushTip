@@ -170,6 +170,10 @@ object DebugCommands {
             "curves" -> ev(Ev.WatchCurves(if (arg.isEmpty()) !st.watch.curves else on(arg)))
             "numbers" -> ev(Ev.WatchNumbers(if (arg.isEmpty()) !st.watch.numbers else on(arg)))
             "works" -> ev(Ev.WorksOpen)
+            "seal" -> {
+                ev(Ev.SealText(arg))
+                ev(Ev.SealApply)
+            }
             "worksback" -> ev(Ev.WorksBack)
             "work" -> when (parts.getOrNull(0)) {
                 "next" -> ev(Ev.WorkStep(1))

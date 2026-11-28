@@ -32,6 +32,8 @@ data class Prefs(
     val school: String = "yan",
     /** How items open: "WATCH" (the brush writes by itself, default) or "WRITE" (write along), the one used last. */
     val mode: String = "WATCH",
+    /** The name on the user's seal (v0.3.1), "" = not signed yet: the sheets carry 「永」. */
+    val sealName: String = "",
 )
 
 data class ItemProgress(val watched: Boolean = false, val practiced: Boolean = false)
@@ -82,6 +84,7 @@ class Store(context: Context) {
             deskYawDeg = p.getFloat("deskYawDeg", d.deskYawDeg),
             school = p.getString("school", d.school) ?: d.school,
             mode = p.getString("mode", d.mode) ?: d.mode,
+            sealName = p.getString("sealName", d.sealName) ?: d.sealName,
         )
     }
 
@@ -91,7 +94,7 @@ class Store(context: Context) {
             .putBoolean("traceOutline", v.traceOutline).putBoolean("autoPlay", v.autoPlay).putInt("brushOpacity", v.brushOpacity)
             .putString("advance", v.advance.name).putBoolean("muted", v.muted).putString("volume", v.volume.name)
             .putInt("deskHeightCm", v.deskHeightCm).putFloat("deskYawDeg", v.deskYawDeg).putString("school", v.school)
-            .putString("mode", v.mode)
+            .putString("mode", v.mode).putString("sealName", v.sealName)
             .apply()
     }
 

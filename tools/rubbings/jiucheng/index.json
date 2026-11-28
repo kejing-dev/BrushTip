@@ -1,0 +1,1296 @@
+{
+ "stele": "jiucheng",
+ "school": "ou",
+ "title": "《九成宮醴泉銘》",
+ "author": "歐陽詢",
+ "year": 632,
+ "edition": "宋拓本 · 國立故宮博物院藏（贈拓000368）",
+ "source": {
+  "file": "File:NPM-贈拓000368 唐歐陽詢九成宮醴泉銘宋拓本 冊.pdf",
+  "url": "https://commons.wikimedia.org/wiki/File:NPM-%E8%B4%88%E6%8B%93000368_%E5%94%90%E6%AD%90%E9%99%BD%E8%A9%A2%E4%B9%9D%E6%88%90%E5%AE%AE%E9%86%B4%E6%B3%89%E9%8A%98%E5%AE%8B%E6%8B%93%E6%9C%AC_%E5%86%8A.pdf",
+  "license": "Public domain",
+  "credit": "National Palace Museum, Taipei (國立故宮博物院), Open Data; PDF page images = NPM IIIF full-resolution scans"
+ },
+ "chars": {
+  "之": {
+   "page": 6,
+   "box": [
+    2246,
+    658,
+    2368,
+    747
+   ],
+   "srcSize": [
+    122,
+    89
+   ],
+   "aspect": 1.3708,
+   "form": "之",
+   "note": "PDF image 6 (right leaf, column 1 from right)"
+  },
+  "九": {
+   "page": 3,
+   "box": [
+    876,
+    833,
+    1018,
+    925
+   ],
+   "srcSize": [
+    142,
+    92
+   ],
+   "aspect": 1.5435,
+   "form": "九",
+   "note": "PDF image 3 (left leaf, column 3 from right)"
+  },
+  "六": {
+   "page": 12,
+   "box": [
+    2252,
+    848,
+    2372,
+    932
+   ],
+   "srcSize": [
+    120,
+    84
+   ],
+   "aspect": 1.4286,
+   "form": "六",
+   "note": "PDF image 12 (right leaf, column 1 from right); from 旬有六日 (the 貞觀六年 instance is under a repair patch)"
+  },
+  "成": {
+   "page": 3,
+   "box": [
+    881,
+    990,
+    1019,
+    1147
+   ],
+   "srcSize": [
+    138,
+    157
+   ],
+   "aspect": 0.879,
+   "form": "成",
+   "note": "PDF image 3 (left leaf, column 3 from right)"
+  },
+  "年": {
+   "page": 6,
+   "box": [
+    1852,
+    1778,
+    2001,
+    1933
+   ],
+   "srcSize": [
+    149,
+    155
+   ],
+   "aspect": 0.9613,
+   "form": "年",
+   "note": "PDF image 6 (right leaf, column 3 from right)"
+  },
+  "泉": {
+   "page": 15,
+   "box": [
+    1233,
+    1173,
+    1371,
+    1330
+   ],
+   "srcSize": [
+    138,
+    157
+   ],
+   "aspect": 0.879,
+   "form": "泉",
+   "note": "PDF image 15 (left leaf, column 1 from right)"
+  },
+  "夏": {
+   "page": 3,
+   "box": [
+    1235,
+    1762,
+    1368,
+    1913
+   ],
+   "srcSize": [
+    133,
+    151
+   ],
+   "aspect": 0.8808,
+   "form": "夏",
+   "note": "PDF image 3 (left leaf, column 1 from right)"
+  },
+  "皇": {
+   "page": 6,
+   "box": [
+    2064,
+    635,
+    2173,
+    772
+   ],
+   "srcSize": [
+    109,
+    137
+   ],
+   "aspect": 0.7956,
+   "form": "皇",
+   "note": "PDF image 6 (right leaf, column 2 from right)"
+  },
+  "帝": {
+   "page": 6,
+   "box": [
+    2055,
+    834,
+    2171,
+    989
+   ],
+   "srcSize": [
+    116,
+    155
+   ],
+   "aspect": 0.7484,
+   "form": "帝",
+   "note": "PDF image 6 (right leaf, column 2 from right)"
+  },
+  "高": {
+   "page": 12,
+   "box": [
+    1702,
+    804,
+    1816,
+    942
+   ],
+   "srcSize": [
+    114,
+    138
+   ],
+   "aspect": 0.8261,
+   "form": "髙",
+   "note": "PDF image 12 (right leaf, column 4 from right); stele writes 髙 (variant of 高)"
+  },
+  "暑": {
+   "page": 8,
+   "box": [
+    1237,
+    1559,
+    1371,
+    1707
+   ],
+   "srcSize": [
+    134,
+    148
+   ],
+   "aspect": 0.9054,
+   "form": "暑",
+   "note": "PDF image 8 (left leaf, column 1 from right)"
+  },
+  "一": {
+   "page": 12,
+   "box": [
+    675,
+    1425,
+    790,
+    1450
+   ],
+   "srcSize": [
+    115,
+    25
+   ],
+   "aspect": 4.6,
+   "form": "一",
+   "note": "PDF image 12 (left leaf, column 4 from right)"
+  },
+  "二": {
+   "page": 7,
+   "box": [
+    1077,
+    651,
+    1163,
+    718
+   ],
+   "srcSize": [
+    86,
+    67
+   ],
+   "aspect": 1.2836,
+   "form": "二",
+   "note": "PDF image 7 (left leaf, column 2 from right)"
+  },
+  "三": {
+   "page": 18,
+   "box": [
+    861,
+    1031,
+    990,
+    1123
+   ],
+   "srcSize": [
+    129,
+    92
+   ],
+   "aspect": 1.4022,
+   "form": "三",
+   "note": "PDF image 18 (left leaf, column 3 from right)"
+  },
+  "四": {
+   "page": 6,
+   "box": [
+    1869,
+    850,
+    1993,
+    928
+   ],
+   "srcSize": [
+    124,
+    78
+   ],
+   "aspect": 1.5897,
+   "form": "四",
+   "note": "PDF image 6 (right leaf, column 3 from right)"
+  },
+  "五": {
+   "page": 20,
+   "box": [
+    683,
+    616,
+    838,
+    710
+   ],
+   "srcSize": [
+    155,
+    94
+   ],
+   "aspect": 1.6489,
+   "form": "五",
+   "note": "PDF image 20 (left leaf, column 4 from right)"
+  },
+  "十": {
+   "page": 8,
+   "box": [
+    688,
+    1787,
+    811,
+    1892
+   ],
+   "srcSize": [
+    123,
+    105
+   ],
+   "aspect": 1.1714,
+   "form": "十",
+   "note": "PDF image 8 (left leaf, column 4 from right)"
+  },
+  "百": {
+   "page": 4,
+   "box": [
+    1046,
+    839,
+    1162,
+    969
+   ],
+   "srcSize": [
+    116,
+    130
+   ],
+   "aspect": 0.8923,
+   "form": "百",
+   "note": "PDF image 4 (left leaf, column 2 from right)"
+  },
+  "千": {
+   "page": 4,
+   "box": [
+    872,
+    830,
+    992,
+    979
+   ],
+   "srcSize": [
+    120,
+    149
+   ],
+   "aspect": 0.8054,
+   "form": "千",
+   "note": "PDF image 4 (left leaf, column 3 from right)"
+  },
+  "上": {
+   "page": 17,
+   "box": [
+    1862,
+    1031,
+    1986,
+    1115
+   ],
+   "srcSize": [
+    124,
+    84
+   ],
+   "aspect": 1.4762,
+   "form": "上",
+   "note": "PDF image 17 (right leaf, column 3 from right)"
+  },
+  "下": {
+   "page": 22,
+   "box": [
+    2077,
+    1771,
+    2186,
+    1889
+   ],
+   "srcSize": [
+    109,
+    118
+   ],
+   "aspect": 0.9237,
+   "form": "下",
+   "note": "PDF image 22 (right leaf, column 2 from right)"
+  },
+  "中": {
+   "page": 15,
+   "box": [
+    842,
+    1189,
+    971,
+    1316
+   ],
+   "srcSize": [
+    129,
+    127
+   ],
+   "aspect": 1.0157,
+   "form": "中",
+   "note": "PDF image 15 (left leaf, column 3 from right)"
+  },
+  "人": {
+   "page": 5,
+   "box": [
+    1871,
+    1017,
+    2024,
+    1102
+   ],
+   "srcSize": [
+    153,
+    85
+   ],
+   "aspect": 1.8,
+   "form": "人",
+   "note": "PDF image 5 (right leaf, column 3 from right)"
+  },
+  "大": {
+   "page": 19,
+   "box": [
+    1704,
+    1011,
+    1833,
+    1131
+   ],
+   "srcSize": [
+    129,
+    120
+   ],
+   "aspect": 1.075,
+   "form": "大",
+   "note": "PDF image 19 (right leaf, column 4 from right)"
+  },
+  "天": {
+   "page": 22,
+   "box": [
+    2078,
+    1567,
+    2202,
+    1691
+   ],
+   "srcSize": [
+    124,
+    124
+   ],
+   "aspect": 1.0,
+   "form": "天",
+   "note": "PDF image 22 (right leaf, column 2 from right)"
+  },
+  "太": {
+   "page": 22,
+   "box": [
+    682,
+    993,
+    812,
+    1105
+   ],
+   "srcSize": [
+    130,
+    112
+   ],
+   "aspect": 1.1607,
+   "form": "太",
+   "note": "PDF image 22 (left leaf, column 4 from right)"
+  },
+  "夫": {
+   "page": 8,
+   "box": [
+    704,
+    990,
+    831,
+    1115
+   ],
+   "srcSize": [
+    127,
+    125
+   ],
+   "aspect": 1.016,
+   "form": "夫",
+   "note": "PDF image 8 (left leaf, column 4 from right)"
+  },
+  "子": {
+   "page": 22,
+   "box": [
+    688,
+    1184,
+    800,
+    1311
+   ],
+   "srcSize": [
+    112,
+    127
+   ],
+   "aspect": 0.8819,
+   "form": "子",
+   "note": "PDF image 22 (left leaf, column 4 from right)"
+  },
+  "日": {
+   "page": 12,
+   "box": [
+    2273,
+    1012,
+    2343,
+    1092
+   ],
+   "srcSize": [
+    70,
+    80
+   ],
+   "aspect": 0.875,
+   "form": "日",
+   "note": "PDF image 12 (right leaf, column 1 from right)"
+  },
+  "月": {
+   "page": 3,
+   "box": [
+    1071,
+    821,
+    1174,
+    949
+   ],
+   "srcSize": [
+    103,
+    128
+   ],
+   "aspect": 0.8047,
+   "form": "月",
+   "note": "PDF image 3 (left leaf, column 2 from right)"
+  },
+  "山": {
+   "page": 5,
+   "box": [
+    2064,
+    853,
+    2178,
+    972
+   ],
+   "srcSize": [
+    114,
+    119
+   ],
+   "aspect": 0.958,
+   "form": "山",
+   "note": "PDF image 5 (right leaf, column 2 from right)"
+  },
+  "水": {
+   "page": 4,
+   "box": [
+    2058,
+    848,
+    2199,
+    977
+   ],
+   "srcSize": [
+    141,
+    129
+   ],
+   "aspect": 1.093,
+   "form": "水",
+   "note": "PDF image 4 (right leaf, column 2 from right)"
+  },
+  "田": {
+   "page": 19,
+   "box": [
+    875,
+    1031,
+    989,
+    1116
+   ],
+   "srcSize": [
+    114,
+    85
+   ],
+   "aspect": 1.3412,
+   "form": "田",
+   "note": "PDF image 19 (left leaf, column 3 from right)"
+  },
+  "雨": {
+   "page": 7,
+   "box": [
+    693,
+    1398,
+    810,
+    1508
+   ],
+   "srcSize": [
+    117,
+    110
+   ],
+   "aspect": 1.0636,
+   "form": "雨",
+   "note": "PDF image 7 (left leaf, column 4 from right)"
+  },
+  "金": {
+   "page": 4,
+   "box": [
+    677,
+    621,
+    823,
+    745
+   ],
+   "srcSize": [
+    146,
+    124
+   ],
+   "aspect": 1.1774,
+   "form": "金",
+   "note": "PDF image 4 (left leaf, column 4 from right)"
+  },
+  "土": {
+   "page": 12,
+   "box": [
+    1228,
+    817,
+    1338,
+    936
+   ],
+   "srcSize": [
+    110,
+    119
+   ],
+   "aspect": 0.9244,
+   "form": "圡",
+   "note": "PDF image 12 (left leaf, column 1 from right); stele writes 圡 (土 with dot)"
+  },
+  "王": {
+   "page": 6,
+   "box": [
+    699,
+    1786,
+    783,
+    1873
+   ],
+   "srcSize": [
+    84,
+    87
+   ],
+   "aspect": 0.9655,
+   "form": "王",
+   "note": "PDF image 6 (left leaf, column 4 from right)"
+  },
+  "正": {
+   "page": 13,
+   "box": [
+    1072,
+    1394,
+    1184,
+    1483
+   ],
+   "srcSize": [
+    112,
+    89
+   ],
+   "aspect": 1.2584,
+   "form": "正",
+   "note": "PDF image 13 (left leaf, column 2 from right)"
+  },
+  "文": {
+   "page": 22,
+   "box": [
+    1239,
+    801,
+    1362,
+    917
+   ],
+   "srcSize": [
+    123,
+    116
+   ],
+   "aspect": 1.0603,
+   "form": "文",
+   "note": "PDF image 22 (left leaf, column 1 from right)"
+  },
+  "心": {
+   "page": 8,
+   "box": [
+    2254,
+    834,
+    2379,
+    910
+   ],
+   "srcSize": [
+    125,
+    76
+   ],
+   "aspect": 1.6447,
+   "form": "心",
+   "note": "PDF image 8 (right leaf, column 1 from right)"
+  },
+  "生": {
+   "page": 13,
+   "box": [
+    704,
+    1157,
+    798,
+    1291
+   ],
+   "srcSize": [
+    94,
+    134
+   ],
+   "aspect": 0.7015,
+   "form": "生",
+   "note": "PDF image 13 (left leaf, column 4 from right)"
+  },
+  "出": {
+   "page": 14,
+   "box": [
+    895,
+    1179,
+    995,
+    1295
+   ],
+   "srcSize": [
+    100,
+    116
+   ],
+   "aspect": 0.8621,
+   "form": "出",
+   "note": "PDF image 14 (left leaf, column 3 from right)"
+  },
+  "方": {
+   "page": 6,
+   "box": [
+    1869,
+    1014,
+    1990,
+    1121
+   ],
+   "srcSize": [
+    121,
+    107
+   ],
+   "aspect": 1.1308,
+   "form": "方",
+   "note": "PDF image 6 (right leaf, column 3 from right)"
+  },
+  "不": {
+   "page": 19,
+   "box": [
+    1237,
+    847,
+    1365,
+    957
+   ],
+   "srcSize": [
+    128,
+    110
+   ],
+   "aspect": 1.1636,
+   "form": "不",
+   "note": "PDF image 19 (left leaf, column 1 from right)"
+  },
+  "也": {
+   "page": 11,
+   "box": [
+    2064,
+    1022,
+    2199,
+    1120
+   ],
+   "srcSize": [
+    135,
+    98
+   ],
+   "aspect": 1.3776,
+   "form": "也",
+   "note": "PDF image 11 (right leaf, column 2 from right)"
+  },
+  "我": {
+   "page": 11,
+   "box": [
+    2254,
+    1363,
+    2374,
+    1529
+   ],
+   "srcSize": [
+    120,
+    166
+   ],
+   "aspect": 0.7229,
+   "form": "我",
+   "note": "PDF image 11 (right leaf, column 1 from right)"
+  },
+  "在": {
+   "page": 22,
+   "box": [
+    868,
+    601,
+    993,
+    744
+   ],
+   "srcSize": [
+    125,
+    143
+   ],
+   "aspect": 0.8741,
+   "form": "在",
+   "note": "PDF image 22 (left leaf, column 3 from right)"
+  },
+  "是": {
+   "page": 16,
+   "box": [
+    1245,
+    616,
+    1376,
+    758
+   ],
+   "srcSize": [
+    131,
+    142
+   ],
+   "aspect": 0.9225,
+   "form": "是",
+   "note": "PDF image 16 (left leaf, column 1 from right)"
+  },
+  "来": {
+   "page": 6,
+   "box": [
+    678,
+    1567,
+    815,
+    1713
+   ],
+   "srcSize": [
+    137,
+    146
+   ],
+   "aspect": 0.9384,
+   "form": "来",
+   "note": "PDF image 6 (left leaf, column 4 from right)"
+  },
+  "有": {
+   "page": 12,
+   "box": [
+    1242,
+    1399,
+    1325,
+    1539
+   ],
+   "srcSize": [
+    83,
+    140
+   ],
+   "aspect": 0.5929,
+   "form": "有",
+   "note": "PDF image 12 (left leaf, column 1 from right)"
+  },
+  "安": {
+   "page": 5,
+   "box": [
+    863,
+    994,
+    988,
+    1100
+   ],
+   "srcSize": [
+    125,
+    106
+   ],
+   "aspect": 1.1792,
+   "form": "安",
+   "note": "PDF image 5 (left leaf, column 3 from right)"
+  },
+  "和": {
+   "page": 15,
+   "box": [
+    1686,
+    1014,
+    1823,
+    1133
+   ],
+   "srcSize": [
+    137,
+    119
+   ],
+   "aspect": 1.1513,
+   "form": "和",
+   "note": "PDF image 15 (right leaf, column 4 from right)"
+  },
+  "家": {
+   "page": 9,
+   "box": [
+    2267,
+    626,
+    2391,
+    775
+   ],
+   "srcSize": [
+    124,
+    149
+   ],
+   "aspect": 0.8322,
+   "form": "家",
+   "note": "PDF image 9 (right leaf, column 1 from right)"
+  },
+  "福": {
+   "page": 20,
+   "box": [
+    1241,
+    1762,
+    1374,
+    1909
+   ],
+   "srcSize": [
+    133,
+    147
+   ],
+   "aspect": 0.9048,
+   "form": "福",
+   "note": "PDF image 20 (left leaf, column 1 from right)"
+  },
+  "光": {
+   "page": 15,
+   "box": [
+    864,
+    809,
+    995,
+    926
+   ],
+   "srcSize": [
+    131,
+    117
+   ],
+   "aspect": 1.1197,
+   "form": "光",
+   "note": "PDF image 15 (left leaf, column 3 from right)"
+  },
+  "名": {
+   "page": 19,
+   "box": [
+    1683,
+    1584,
+    1807,
+    1694
+   ],
+   "srcSize": [
+    124,
+    110
+   ],
+   "aspect": 1.1273,
+   "form": "名",
+   "note": "PDF image 19 (right leaf, column 4 from right)"
+  },
+  "言": {
+   "page": 17,
+   "box": [
+    1040,
+    1201,
+    1169,
+    1323
+   ],
+   "srcSize": [
+    129,
+    122
+   ],
+   "aspect": 1.0574,
+   "form": "言",
+   "note": "PDF image 17 (left leaf, column 2 from right)"
+  },
+  "工": {
+   "page": 21,
+   "box": [
+    2260,
+    1021,
+    2382,
+    1099
+   ],
+   "srcSize": [
+    122,
+    78
+   ],
+   "aspect": 1.5641,
+   "form": "工",
+   "note": "PDF image 21 (right leaf, column 1 from right)"
+  },
+  "士": {
+   "page": 16,
+   "box": [
+    1245,
+    1580,
+    1339,
+    1675
+   ],
+   "srcSize": [
+    94,
+    95
+   ],
+   "aspect": 0.9895,
+   "form": "士",
+   "note": "PDF image 16 (left leaf, column 1 from right)"
+  },
+  "西": {
+   "page": 12,
+   "box": [
+    1888,
+    1026,
+    1992,
+    1122
+   ],
+   "srcSize": [
+    104,
+    96
+   ],
+   "aspect": 1.0833,
+   "form": "西",
+   "note": "PDF image 12 (right leaf, column 3 from right)"
+  },
+  "南": {
+   "page": 6,
+   "box": [
+    869,
+    802,
+    991,
+    959
+   ],
+   "srcSize": [
+    122,
+    157
+   ],
+   "aspect": 0.7771,
+   "form": "南",
+   "note": "PDF image 6 (left leaf, column 3 from right)"
+  },
+  "玉": {
+   "page": 10,
+   "box": [
+    2071,
+    1802,
+    2158,
+    1888
+   ],
+   "srcSize": [
+    87,
+    86
+   ],
+   "aspect": 1.0116,
+   "form": "玉",
+   "note": "PDF image 10 (right leaf, column 2 from right)"
+  },
+  "同": {
+   "page": 8,
+   "box": [
+    2275,
+    1794,
+    2374,
+    1914
+   ],
+   "srcSize": [
+    99,
+    120
+   ],
+   "aspect": 0.825,
+   "form": "同",
+   "note": "PDF image 8 (right leaf, column 1 from right)"
+  },
+  "可": {
+   "page": 10,
+   "box": [
+    1236,
+    834,
+    1350,
+    959
+   ],
+   "srcSize": [
+    114,
+    125
+   ],
+   "aspect": 0.912,
+   "form": "可",
+   "note": "PDF image 10 (left leaf, column 1 from right)"
+  },
+  "如": {
+   "page": 8,
+   "box": [
+    2048,
+    1192,
+    2201,
+    1297
+   ],
+   "srcSize": [
+    153,
+    105
+   ],
+   "aspect": 1.4571,
+   "form": "如",
+   "note": "PDF image 8 (right leaf, column 2 from right)"
+  },
+  "所": {
+   "page": 17,
+   "box": [
+    1231,
+    1033,
+    1344,
+    1146
+   ],
+   "srcSize": [
+    113,
+    113
+   ],
+   "aspect": 1.0,
+   "form": "所",
+   "note": "PDF image 17 (left leaf, column 1 from right)"
+  },
+  "至": {
+   "page": 10,
+   "box": [
+    865,
+    1774,
+    957,
+    1896
+   ],
+   "srcSize": [
+    92,
+    122
+   ],
+   "aspect": 0.7541,
+   "form": "至",
+   "note": "PDF image 10 (left leaf, column 3 from right)"
+  },
+  "以": {
+   "page": 13,
+   "box": [
+    1058,
+    828,
+    1181,
+    906
+   ],
+   "srcSize": [
+    123,
+    78
+   ],
+   "aspect": 1.5769,
+   "form": "以",
+   "note": "PDF image 13 (left leaf, column 2 from right)"
+  },
+  "而": {
+   "page": 12,
+   "box": [
+    1061,
+    637,
+    1179,
+    725
+   ],
+   "srcSize": [
+    118,
+    88
+   ],
+   "aspect": 1.3409,
+   "form": "而",
+   "note": "PDF image 12 (left leaf, column 2 from right)"
+  },
+  "其": {
+   "page": 11,
+   "box": [
+    2229,
+    1789,
+    2362,
+    1919
+   ],
+   "srcSize": [
+    133,
+    130
+   ],
+   "aspect": 1.0231,
+   "form": "其",
+   "note": "PDF image 11 (right leaf, column 1 from right)"
+  },
+  "者": {
+   "page": 14,
+   "box": [
+    1239,
+    779,
+    1371,
+    923
+   ],
+   "srcSize": [
+    132,
+    144
+   ],
+   "aspect": 0.9167,
+   "form": "者",
+   "note": "PDF image 14 (left leaf, column 1 from right)"
+  },
+  "道": {
+   "page": 21,
+   "box": [
+    1044,
+    1348,
+    1192,
+    1507
+   ],
+   "srcSize": [
+    148,
+    159
+   ],
+   "aspect": 0.9308,
+   "form": "道",
+   "note": "PDF image 21 (left leaf, column 2 from right)"
+  },
+  "事": {
+   "page": 9,
+   "box": [
+    1268,
+    1183,
+    1380,
+    1350
+   ],
+   "srcSize": [
+    112,
+    167
+   ],
+   "aspect": 0.6707,
+   "form": "事",
+   "note": "PDF image 9 (left leaf, column 1 from right)"
+  },
+  "相": {
+   "page": 16,
+   "box": [
+    1229,
+    1774,
+    1352,
+    1901
+   ],
+   "srcSize": [
+    123,
+    127
+   ],
+   "aspect": 0.9685,
+   "form": "相",
+   "note": "PDF image 16 (left leaf, column 1 from right)"
+  },
+  "海": {
+   "page": 6,
+   "box": [
+    1246,
+    1010,
+    1380,
+    1132
+   ],
+   "srcSize": [
+    134,
+    122
+   ],
+   "aspect": 1.0984,
+   "form": "海",
+   "note": "PDF image 6 (left leaf, column 1 from right)"
+  },
+  "神": {
+   "page": 5,
+   "box": [
+    679,
+    1004,
+    804,
+    1164
+   ],
+   "srcSize": [
+    125,
+    160
+   ],
+   "aspect": 0.7812,
+   "form": "神",
+   "note": "PDF image 5 (left leaf, column 4 from right)"
+  },
+  "善": {
+   "page": 21,
+   "box": [
+    2073,
+    801,
+    2210,
+    958
+   ],
+   "srcSize": [
+    137,
+    157
+   ],
+   "aspect": 0.8726,
+   "form": "善",
+   "note": "PDF image 21 (right leaf, column 2 from right)"
+  },
+  "理": {
+   "page": 8,
+   "box": [
+    1702,
+    989,
+    1830,
+    1097
+   ],
+   "srcSize": [
+    128,
+    108
+   ],
+   "aspect": 1.1852,
+   "form": "理",
+   "note": "PDF image 8 (right leaf, column 4 from right)"
+  },
+  "思": {
+   "page": 22,
+   "box": [
+    1235,
+    1760,
+    1368,
+    1881
+   ],
+   "srcSize": [
+    133,
+    121
+   ],
+   "aspect": 1.0992,
+   "form": "思",
+   "note": "PDF image 22 (left leaf, column 1 from right)"
+  },
+  "地": {
+   "page": 5,
+   "box": [
+    671,
+    1585,
+    820,
+    1701
+   ],
+   "srcSize": [
+    149,
+    116
+   ],
+   "aspect": 1.2845,
+   "form": "地",
+   "note": "PDF image 5 (left leaf, column 4 from right)"
+  }
+ }
+}

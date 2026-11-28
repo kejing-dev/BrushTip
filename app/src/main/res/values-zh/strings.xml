@@ -46,18 +46,16 @@
 
     <!-- S07 -->
     <string name="set_basics">先把笔管住</string>
-    <string name="set_count">一二三，数着写</string>
-    <string name="set_people">人口手</string>
-    <string name="set_nature">山水日月</string>
-    <string name="set_yong">永字八法</string>
-    <string name="set_door">贴在门上</string>
+    <string name="set_count">横竖站得稳</string>
+    <string name="set_people">人大天，撇和捺</string>
+    <string name="set_nature">日月山</string>
+    <string name="set_door">福到家</string>
     <string name="set_mine">我的</string>
     <string name="set_basics_slogan">十五个笔画，每个都先看三遍再写</string>
-    <string name="set_count_slogan">全是横竖，先把间距写匀</string>
-    <string name="set_people_slogan">撇捺要张开，口要上宽下窄</string>
-    <string name="set_nature_slogan">竖钩和横折第一次连着用</string>
-    <string name="set_yong_slogan">五笔里藏着八种笔法，老师最爱拿它开课</string>
-    <string name="set_door_slogan">笔画多了，先看结构再看笔</string>
+    <string name="set_count_slogan">十个字只有横和竖，先把它们写平写直</string>
+    <string name="set_people_slogan">撇捺张开两条腿，字才站得住</string>
+    <string name="set_nature_slogan">天天看得见的东西，笔画也开始拐弯</string>
+    <string name="set_door_slogan">好字眼，写给家里人</string>
     <string name="set_mine_slogan">写你想写的字，或者把自己的字帖垫在纸上</string>
     <string name="practised_n">练过 %1$d / %2$d</string>
     <string name="start_set">开始练</string>
@@ -73,7 +71,7 @@
     <string name="school_yan_trait">宽博厚重，横细竖粗</string>
     <string name="school_liu_trait">中宫收紧，方头悬针</string>
     <string name="school_ou_trait">瘦长，横往右上斜</string>
-    <string name="school_zhao_trait">扁而舒展，圆润</string>
+    <string name="school_zhao_trait">舒展圆润，带行书意</string>
     <string name="school_yan_stele">《颜勤礼碑》</string>
     <string name="school_liu_stele">《玄秘塔碑》</string>
     <string name="school_ou_stele">《九成宫醴泉铭》</string>
@@ -109,7 +107,7 @@
     <string name="compare_hint">比一比，哪笔偏了</string>
     <string name="compare_on">比一比 开</string>
     <string name="compare_off">比一比 关</string>
-    <string name="done_note">%1$s · 笔形和运笔按碑帖的规律生成，中线来自 Make Me a Hanzi</string>
+    <string name="done_note">%1$s · 碑上没有这个字，笔形按这一家的规律算出，中线来自 Make Me a Hanzi</string>
     <string name="again">再来一遍</string>
     <string name="back_copybook">回字帖</string>
     <string name="next_item">下一个字</string>
@@ -168,8 +166,8 @@
     <string name="clear_progress">清空进度</string>
     <string name="about">关于</string>
     <string name="about_version">笔锋课 %1$s</string>
-    <string name="about_data">字的骨架（每一笔的中线和笔顺）来自 Make Me a Hanzi，由 Arphic PL KaitiM GB / UKai 派生，Arphic Public License，许可原文随应用附带。笔画数据随每个版本公开下载：github.com/kejing-dev/BrushTip/releases（strokes-data.zip）。</string>
-    <string name="about_schools">四家是照公版碑帖的规律算出来的，不是从碑上逐字描的。运笔是算出来的，不是真人录的。不识别、不打分。</string>
+    <string name="about_data">字的笔顺和每一笔的中线来自 Make Me a Hanzi（由 Arphic PL KaitiM GB / UKai 派生，Arphic Public License，许可原文随应用附带），只用来让幽灵笔按笔顺运笔；「写任意字」里碑上没有的字，轮廓也由它按各家规则算出。笔画数据随每个版本公开下载：github.com/kejing-dev/BrushTip/releases（strokes-data.zip）。</string>
+    <string name="about_schools">课内的字是碑帖原字；运笔是按原字的笔画算出来的，不是真人录的。不识别、不打分。</string>
     <string name="about_credits">图标 Material Symbols（Apache-2.0）；字体 Noto Sans、Noto Sans SC（SIL OFL 1.1）；音效 Kenney（CC0）。</string>
     <string name="license_title">许可原文</string>
     <string name="license_text">许可原文</string>
@@ -230,4 +228,10 @@
     <string name="lang_switch">English</string>
     <string name="sources">出处</string>
     <string name="sources_title">字帖出处</string>
+    <string name="done_note_rubbing">%1$s · %2$s原字，长宽照原拓</string>
+    <string name="stele_qinli">《颜勤礼碑》初拓本</string>
+    <string name="stele_duobao">《多宝塔碑》明拓本</string>
+    <string name="stele_xuanmi">《玄秘塔碑》整拓本</string>
+    <string name="stele_jiucheng">《九成宫醴泉铭》宋拓本</string>
+    <string name="stele_danba">《胆巴碑》墨迹卷</string>
 </resources>

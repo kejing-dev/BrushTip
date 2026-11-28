@@ -46,18 +46,16 @@
 
     <!-- S07 -->
     <string name="set_basics">Tame the Brush</string>
-    <string name="set_count">One, Two, Three</string>
-    <string name="set_people">Person, Mouth, Hand</string>
-    <string name="set_nature">Mountain, Water, Sun, Moon</string>
-    <string name="set_yong">The Eight in Yong</string>
-    <string name="set_door">For the Front Door</string>
+    <string name="set_count">Level and Upright</string>
+    <string name="set_people">Person, Big, Sky</string>
+    <string name="set_nature">Sun, Moon, Hill</string>
+    <string name="set_door">Luck Comes Home</string>
     <string name="set_mine">Mine</string>
     <string name="set_basics_slogan">Fifteen strokes. Watch each three times, then write.</string>
-    <string name="set_count_slogan">All bars. Get the spacing even first.</string>
-    <string name="set_people_slogan">Let the two strokes spread wide. Mouths are wider on top.</string>
-    <string name="set_nature_slogan">Hooks and corners, used together for the first time.</string>
-    <string name="set_yong_slogan">Five strokes, eight techniques. Every teacher starts here.</string>
-    <string name="set_door_slogan">More strokes now. Look at the layout before the tip.</string>
+    <string name="set_count_slogan">Only bars and posts: get them flat and straight</string>
+    <string name="set_people_slogan">Two legs, a sweep left and a sweep right</string>
+    <string name="set_nature_slogan">Things you see every day; strokes start to turn</string>
+    <string name="set_door_slogan">Good words to write for the family</string>
     <string name="set_mine_slogan">Write any character, or trace your own copybook.</string>
     <string name="practised_n">%1$d / %2$d done</string>
     <string name="start_set">Start</string>
@@ -73,7 +71,7 @@
     <string name="school_yan_trait">Broad: thin bars, thick posts</string>
     <string name="school_liu_trait">Tight and square</string>
     <string name="school_ou_trait">Tall, lean, rising</string>
-    <string name="school_zhao_trait">Flat, open, round</string>
+    <string name="school_zhao_trait">Open, round, flowing</string>
     <string name="school_yan_stele">Yan Qinli Stele</string>
     <string name="school_liu_stele">Xuanmi Pagoda Stele</string>
     <string name="school_ou_stele">Jiucheng Palace Stele</string>
@@ -109,7 +107,7 @@
     <string name="compare_hint">Compare. Which stroke drifted?</string>
     <string name="compare_on">Compare on</string>
     <string name="compare_off">Compare off</string>
-    <string name="done_note">%1$s · shapes and moves follow the stele\'s rules; the centre lines come from Make Me a Hanzi</string>
+    <string name="done_note">%1$s · not on the steles: computed with the school’s rules; centre lines from Make Me a Hanzi</string>
     <string name="again">Once more</string>
     <string name="back_copybook">Copybook</string>
     <string name="next_item">Next one</string>
@@ -168,8 +166,8 @@
     <string name="clear_progress">Clear progress</string>
     <string name="about">About</string>
     <string name="about_version">Brush Tip %1$s</string>
-    <string name="about_data">Character skeletons (each stroke\'s centre line and order) come from Make Me a Hanzi, derived from Arphic PL KaitiM GB / UKai under the Arphic Public License, included with the app. The stroke data is published with every release: github.com/kejing-dev/BrushTip/releases (strokes-data.zip).</string>
-    <string name="about_schools">The four schools are computed from the rules of public-domain steles, not traced from them character by character. The brush moves are computed, not recorded. Nothing is recognised or graded.</string>
+    <string name="about_data">Stroke order and each stroke’s median come from Make Me a Hanzi (derived from Arphic PL KaitiM GB / UKai, Arphic Public License, included), used to move the ghost brush in order; for Any Character characters the steles don’t have, the outline is computed from them with the school’s rules. The stroke data is published with every release: github.com/kejing-dev/BrushTip/releases (strokes-data.zip).</string>
+    <string name="about_schools">Lesson characters are the steles’ own; the brush moves are computed over their strokes, not recorded. Nothing is recognised or graded.</string>
     <string name="about_credits">Icons: Material Symbols (Apache-2.0). Fonts: Noto Sans, Noto Sans SC (SIL OFL 1.1). Sounds: Kenney (CC0).</string>
     <string name="license_title">Licence texts</string>
     <string name="license_text">Licence text</string>
@@ -230,4 +228,10 @@
     <string name="lang_switch">中文</string>
     <string name="sources">Sources</string>
     <string name="sources_title">Where the copybooks come from</string>
+    <string name="done_note_rubbing">%1$s · the original character from %2$s, proportions as in the rubbing</string>
+    <string name="stele_qinli">the Yan Qinli Stele (first rubbing)</string>
+    <string name="stele_duobao">the Duobao Pagoda Stele (Ming rubbing)</string>
+    <string name="stele_xuanmi">the Xuanmi Pagoda Stele (full rubbing)</string>
+    <string name="stele_jiucheng">the Jiucheng Palace inscription (Song rubbing)</string>
+    <string name="stele_danba">the Danba Stele (handwritten scroll)</string>
 </resources>

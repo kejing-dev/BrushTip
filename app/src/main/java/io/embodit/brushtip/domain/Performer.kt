@@ -174,6 +174,8 @@ class Timeline(
     val sealFrom: Int,
     /** Seconds, = [size] x [dt]. */
     val duration: Double,
+    /** Where the tip is along its stroke's centre line ([StrokeGeom.pts], mm from its start); NaN off the line. */
+    val arc: FloatArray = FloatArray(size) { Float.NaN },
 ) {
     fun segAt(i: Int): PerfSeg = PerfSeg.ALL[seg[i]]
 
@@ -615,7 +617,9 @@ object Performer {
     private class F(
         val t: Double, val x: Double, val z: Double, val h: Double, val p: Double, val lean: Double, val ang: Double, val side: Double,
         val seg: PerfSeg, val stroke: Int, val v: Double, val dip: Boolean, val refill: Boolean, val k: Double,
-    )
+    ) {
+        var s = Double.NaN
+    }
 
     private class Builder(val sc: PerfSchool, val pool: PerfAnchor, val rest: PerfAnchor) {
         val frames = ArrayList<F>()
@@ -726,6 +730,7 @@ object Performer {
                 lastAng = ang
                 if (hv <= 0.3) load -= q.w * max(0.0, abs(v) * DT) / 14000
                 fr(q.x, q.z, hv, pv, leanv, ang, sd, seg, si, v)
+                frames.last().s = clamp(sv, 0.0, g.length)
             }
 
             val a = min(3 * (if (sc.tuck == 0.0) 1.0 else sc.tuck), 0.1 * g.length)
@@ -936,7 +941,7 @@ object Performer {
                 FloatArray(n) { frames[it].h.toFloat() }, FloatArray(n) { frames[it].p.toFloat() }, FloatArray(n) { frames[it].lean.toFloat() },
                 FloatArray(n) { frames[it].ang.toFloat() }, FloatArray(n) { frames[it].side.toFloat() }, FloatArray(n) { frames[it].v.toFloat() },
                 IntArray(n) { frames[it].seg.ordinal }, IntArray(n) { frames[it].stroke }, flags, FloatArray(n) { frames[it].k.toFloat() },
-                infos, sealFrom, t,
+                infos, sealFrom, t, FloatArray(n) { frames[it].s.toFloat() },
             )
         }
     }

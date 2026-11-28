@@ -34,12 +34,13 @@ class CopybooksTest {
     }
 
     @Test
-    fun atLeastTwelveSetsOfTenWithUniqueIds() {
-        assertTrue("${Lessons.SETS.size} sets", Lessons.SETS.size >= 12)
+    fun atLeastElevenSetsOfTenWithUniqueIds() {
+        // v0.3: 11 sets (basics + 5 general + 5 steles); 三门记 left out (only a Meiji-era recut is public domain)
+        assertTrue("${Lessons.SETS.size} sets", Lessons.SETS.size >= 11)
         assertEquals(Lessons.SETS.size, Lessons.SETS.map { it.id }.toSet().size)
-        for (set in Lessons.SETS) assertTrue("${set.id}: ${set.items.size} items", set.items.size >= 10)
+        for (set in Lessons.SETS) assertTrue("${set.id}: ${set.items.size} items", set.items.size >= if (set.id == "basics") 14 else 10)
         assertEquals("basics", Lessons.SETS.first().id)
-        assertEquals(listOf("basics", "count", "people", "nature", "yong", "door"), Lessons.SETS.map { it.id }.filter { it in setOf("basics", "count", "people", "nature", "yong", "door") })
+        assertEquals(listOf("basics", "count", "people", "nature", "daily", "door"), Lessons.SETS.map { it.id }.filter { it in setOf("basics", "count", "people", "nature", "daily", "door") })
         // item ids are unique across the sets, so next() and setOf() are unambiguous
         assertEquals(Lessons.ALL.size, Lessons.ALL.map { it.id }.toSet().size)
         for (item in Lessons.ALL) assertEquals(item, Item.parse(item.id))
@@ -74,7 +75,7 @@ class CopybooksTest {
     @Test
     fun steleSetsHaveASchoolAndComeAfterTheGeneralSets() {
         val steles = Lessons.SETS.filter { it.school != null }
-        assertEquals(setOf("duobao", "qinli", "xuanmi", "jiucheng", "danba", "sanmen"), steles.map { it.id }.toSet())
+        assertEquals(setOf("duobao", "qinli", "xuanmi", "jiucheng", "danba"), steles.map { it.id }.toSet())
         assertEquals(steles, Lessons.STELES)
         assertEquals(steles, Lessons.SETS.takeLast(steles.size))
         val ids = School.ALL.map { it.id }.toSet()
@@ -124,10 +125,9 @@ class CopybooksTest {
 
     @Test
     fun labelFormats() {
-        assertEquals("永 yǒng · 长久，永远", dict.label("永", true))
-        assertEquals("永 yǒng · forever", dict.label("永", false))
+        assertEquals("大 dà · 个头大", dict.label("大", true))
+        assertEquals("大 dà · big", dict.label("大", false))
         // the reading follows the curated line, not the dictionary's first reading
-        assertEquals("乾 qián · heaven (trigram)", dict.label("乾", false))
         assertEquals("都 dū · 都城，都督", dict.label("都", true))
         // not a lesson character: pinyin + the dictionary's English gloss in both languages
         val cang = dict.info("藏")!!
@@ -150,8 +150,9 @@ class CopybooksTest {
             assertTrue(item.id, !Lessons.basicStrokeName(item, true).isNullOrEmpty() && !Lessons.basicStrokeName(item, false).isNullOrEmpty())
         }
         assertEquals("横", Lessons.basicStrokeName(Lessons.BASICS.items[0], true))
-        assertEquals("卧钩", Lessons.basicStrokeName(Item.stroke(14, "心", 1), true))
-        assertEquals("slanted hook", Lessons.basicStrokeName(Item.stroke(13, "代", 3), false))
+        assertEquals("卧钩", Lessons.basicStrokeName(Item.stroke(14, "思", 6), true))
+        assertEquals("slanted hook", Lessons.basicStrokeName(Item.stroke(13, "成", 3), false))
+        assertEquals("竖弯钩", Lessons.basicStrokeName(Item.stroke(12, "也", 2), true))
         assertNull(Lessons.basicStrokeName(Item.char("永"), true))
     }
 

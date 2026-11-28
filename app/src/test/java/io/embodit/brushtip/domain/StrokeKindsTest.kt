@@ -18,6 +18,9 @@ class StrokeKindsTest {
     private companion object {
         /** Share of v0.2 stroke x school labels allowed to keep the classifier's result (see v2LabelsHoldExceptWhereTheCutDiffers). */
         const val MAX_V2_MISS = 0.02
+
+        /** Share of v0.3 rubbing stroke x school labels allowed to differ (rubbingKindsMostlyMatchTheLabels). */
+        const val MAX_RUBBING_MISS = 0.25
     }
 
     private val expected: Map<String, String> = mapOf(
@@ -63,6 +66,20 @@ class StrokeKindsTest {
         "c:坤" to "H,V,T,V,HV,H,H,V", "c:卯" to "P,VT,P,HVK,V", "c:酉" to "H,V,HV,P,VH,H,H", "c:星" to "V,HV,H,H,P,H,H,V,H",
         "c:乾" to "H,V,V,HV,H,H,H,V,P,H,?", "c:象" to "P,HP,V,HV,H,P,VK,P,P,P,N",
     )
+
+
+    /** v0.3 (rubbing characters): the items new in v0.3, hand-labelled by standard stroke order ("?" = not labelled). */
+    private val expectedV3: Map<String, String> = mapOf(
+        "s:4:方:0" to "D", "s:6:可:4" to "VK", "s:7:日:1" to "HV", "s:8:名:1" to "HP", "s:12:也:2" to "VHK", "s:13:成:3" to "NK", "s:14:思:6" to "NK",
+        "c:五" to "H,V,HV,H", "c:下" to "H,V,D", "c:士" to "H,V,H", "c:子" to "HP,VK,H", "c:方" to "D,H,HVK,P",
+        "c:金" to "P,N,H,H,V,D,P,H", "c:生" to "P,H,H,V,H", "c:海" to "D,D,T,P,H,?,?,D,H,D", "c:可" to "H,V,HV,H,VK",
+        "c:其" to "H,V,V,H,H,H,P,D", "c:如" to "PD,P,H,V,HV,H", "c:事" to "H,V,HV,H,?,H,H,VK", "c:者" to "H,V,H,P,V,HV,H,H",
+        "c:至" to "H,?,D,H,V,H", "c:相" to "H,V,P,D,V,HV,H,H,H", "c:思" to "V,HV,H,V,H,D,NK,D,D", "c:理" to "H,H,V,T,V,HV,H,H,V,H,H",
+        "c:善" to "D,P,H,H,H,V,D,P,H,V,HV,H", "c:光" to "V,D,P,H,P,VHK", "c:花" to "H,V,V,P,V,P,VHK", "c:清" to "D,D,T,H,H,V,H,V,HVK,H,H",
+    )
+
+    /** Every label we have, for whatever item: v0.1, v0.2, v0.3. */
+    private val allLabels: Map<String, String> get() = expected + expectedV2 + expectedV3
 
     /**
      * Tool, not a check: with BRUSHTIP_OVERRIDES_OUT set, writes the [Lessons.OVERRIDES] entries the v0.2 labels need
@@ -126,11 +143,13 @@ class StrokeKindsTest {
     @Test
     fun allLessonItemsLabelled() {
         assertEquals(33, expected.size)
-        assertTrue(Lessons.ALL.map { it.id }.containsAll(expected.keys))
+        val missing = Lessons.ALL.map { it.id }.filter { it !in allLabels }
+        assertTrue("unlabelled: $missing", missing.isEmpty())
         assertEquals(Lessons.ALL.size, Lessons.ALL.map { it.id }.toSet().size)
     }
 
-    private val labelled: List<Item> get() = Lessons.ALL.filter { it.id in expected }
+    /** The v0.1 items stay a regression set for the classifier on computed glyphs, lesson items or not (v0.3 dropped some). */
+    private val labelled: List<Item> get() = expected.keys.map { Item.parse(it)!! }
 
     @Test
     fun classifierMatchesTheHandLabelsInEverySchool() {
@@ -159,7 +178,7 @@ class StrokeKindsTest {
         for (item in Lessons.ALL) {
             val want = if (item.isStroke) 1 else TestGlyphs.lib[item.ch]!!.strokeCount
             for (sc in School.ALL) {
-                val g = TestGlyphs.styled(item, sc)
+                val g = TestGlyphs.shown(item, sc)
                 val kinds = SchoolShapes.kindStrings(g)
                 if (g.strokes.size != want || kinds.size != want) wrong += "${sc.id} ${item.id}: ${g.strokes.size} strokes, want $want"
                 g.strokes.forEachIndexed { i, st ->
@@ -190,8 +209,7 @@ class StrokeKindsTest {
      */
     @Test
     fun v2LabelsHoldExceptWhereTheCutDiffers() {
-        val v2 = Lessons.ALL.filter { it.id !in expected }
-        assertEquals(v2.map { it.id }.toSet(), expectedV2.keys)
+        val v2 = expectedV2.keys.map { Item.parse(it)!! }
         var strokes = 0
         var missed = 0
         for (item in v2) {
@@ -201,6 +219,37 @@ class StrokeKindsTest {
             missed += v2Misses(item).sumOf { it.split(" ").size - 1 }
         }
         assertTrue("$missed of $strokes stroke x school labels differ", missed <= strokes * MAX_V2_MISS)
+    }
+
+
+    /** v0.3: what the app shows (the rubbing's fitted medians): the schools whose result differs from the label. */
+    private fun rubbingMisses(item: Item): List<String> {
+        val want = allLabels[item.id]?.split(",") ?: return emptyList()
+        val set = Lessons.setOf(item)
+        return (set?.school?.let { listOf(School.byId(it)) } ?: School.ALL).mapNotNull { sc ->
+            val got = SchoolShapes.kindStrings(TestGlyphs.shown(item, sc))
+            val bad = want.indices.filter { want[it] != "?" && got.getOrNull(it) != want[it] }
+            if (bad.isEmpty()) null else sc.id + " " + bad.joinToString(" ") { "${it}:${got.getOrNull(it)}" }
+        }
+    }
+
+    /**
+     * v0.3: the stroke kinds read off the rubbings (names on the brush card, the brush's moves) agree with the hand
+     * labels for most strokes. The real characters bend where the font did not, so a share keeps the classifier's
+     * reading; those are listed in tools/strokes-review.md.
+     */
+    @Test
+    fun rubbingKindsMostlyMatchTheLabels() {
+        var strokes = 0
+        var missed = 0
+        for (item in Lessons.ALL) {
+            val want = allLabels.getValue(item.id).split(",")
+            val n = Lessons.setOf(item)?.school?.let { 1 } ?: School.ALL.size
+            strokes += want.count { it != "?" } * n
+            missed += rubbingMisses(item).sumOf { it.split(" ").size - 1 }
+        }
+        println("rubbing kinds: $missed of $strokes stroke x school labels differ")
+        assertTrue("$missed of $strokes stroke x school labels differ", missed <= strokes * MAX_RUBBING_MISS)
     }
 
     /** Writes tools/strokes-review.md when BRUSHTIP_REVIEW_OUT names the file (see the class comment). */
@@ -217,11 +266,11 @@ class StrokeKindsTest {
         for (set in Lessons.SETS) {
             sb.append("\n## ${set.id}" + (set.school?.let { "（$it）" } ?: "") + "\n\n| 课目 | 段 | 笔画名 | 核对 |\n|---|---|---|---|\n")
             for (item in set.items) {
-                val g = TestGlyphs.styled(item, School.byId(set.school))
+                val g = TestGlyphs.shown(item, School.byId(set.school))
                 val kinds = SchoolShapes.kindStrings(g).joinToString(",")
                 val names = g.strokes.joinToString("、") { StrokeWords.name(it.kinds, true) }
-                val misses = v2Misses(item)
-                val check = if (item.id in expected) "逐笔" else if (misses.isEmpty()) "人工标注" else "人工标注；切段不同处保留自动：" + misses.joinToString("；")
+                val misses = rubbingMisses(item)
+                val check = if (misses.isEmpty()) "与标注一致" else "原字切段不同处保留自动：" + misses.joinToString("；")
                 sb.append("| ${item.id} | $kinds | $names | $check |\n")
             }
         }

@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.TextField
 import io.embodit.brushtip.R
 import io.embodit.brushtip.domain.Item
 import io.embodit.brushtip.domain.Mode
@@ -42,10 +44,13 @@ import io.embodit.brushtip.domain.Performer
 import io.embodit.brushtip.domain.School
 import io.embodit.brushtip.domain.WatchCmd
 import io.embodit.brushtip.domain.WatchView
+import io.embodit.brushtip.domain.ink.SealName
+import io.embodit.brushtip.domain.ink.SealStamp
 import io.embodit.brushtip.ui.BtController
 import io.embodit.brushtip.ui.BtUiState
 import io.embodit.brushtip.ui.Content
 import io.embodit.brushtip.ui.Ev
+import io.embodit.brushtip.ui.SealMaker
 import io.embodit.brushtip.ui.WorkNote
 import io.embodit.brushtip.ui.debug.probe
 import io.embodit.brushtip.ui.scene.BtScene
@@ -228,10 +233,12 @@ internal fun WorksPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         }) {
             Box(Modifier.fillMaxWidth().probe("works_empty_tile"), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(168.dp).clip(RoundedCornerShape(18.dp)).background(BtColors.Paper), contentAlignment = Alignment.Center) {
-                    GlyphCanvas(Item.char("永"), state.school, 132.dp, BtColors.Ink.copy(alpha = 0.18f))
+                    GlyphCanvas(Item.char("大"), state.school, 132.dp, BtColors.Ink.copy(alpha = 0.18f))
                 }
             }
             Line(rs(R.string.works_empty), "works_empty", BtType.body, 3, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            SealRow(state, onEvent)
+            sealNote(state.workNote)?.let { Line(it, "works_note", BtType.bodySmall, 2, PicoTheme.colorScheme.labelSecondary, TextAlign.Center, Modifier.fillMaxWidth()) }
         }
         return
     }
@@ -241,9 +248,9 @@ internal fun WorksPage(state: BtUiState, onEvent: (Ev) -> Unit) {
         Key(rs(R.string.works_export), "works_export", icon = R.drawable.ic_image, modifier = Modifier.weight(1f)) { onEvent(Ev.WorkExport) }
         Key(rs(if (state.workAsk) R.string.works_delete_ask else R.string.works_delete), "works_delete", KeyKind.DANGER, modifier = Modifier.weight(1f)) { onEvent(Ev.WorkDelete) }
     }) {
-        val image by produceState<ImageBitmap?>(null, entry.id) { value = BtController.workImage(entry) }
+        val image by produceState<ImageBitmap?>(null, entry.id, state.sealRev) { value = BtController.workImage(entry) }
         Box(Modifier.fillMaxWidth().probe("works_sheet"), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(216.dp).clip(RoundedCornerShape(10.dp)).background(BtColors.Paper), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(150.dp).clip(RoundedCornerShape(10.dp)).background(BtColors.Paper), contentAlignment = Alignment.Center) {
                 image?.let { Image(bitmap = it, contentDescription = entry.char, modifier = Modifier.fillMaxSize()) }
             }
         }
@@ -253,8 +260,50 @@ internal fun WorksPage(state: BtUiState, onEvent: (Ev) -> Unit) {
             WorkNote.EXPORTED -> rs(R.string.works_exported)
             WorkNote.EXPORT_FAILED -> rs(R.string.works_export_failed)
             WorkNote.DELETED -> rs(R.string.works_deleted)
-            null -> rs(R.string.works_hint)
+            else -> sealNote(state.workNote) ?: rs(R.string.works_hint)
         }
+        SealRow(state, onEvent)
         Line(note, "works_note", BtType.bodySmall, 2, PicoTheme.colorScheme.labelSecondary, TextAlign.Center, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun sealNote(note: WorkNote?): String? = when (note) {
+    WorkNote.SEAL_SET -> rs(R.string.seal_set)
+    WorkNote.SEAL_SET_SOME -> rs(R.string.seal_set_some)
+    WorkNote.SEAL_EMPTY -> rs(R.string.seal_empty)
+    else -> null
+}
+
+/**
+ * S22, v0.3.1: the user's own seal. The print of what is typed (or of the seal in use), a field for the name and the
+ * key that cuts it: every sheet from then on carries it, and the saved ones are sealed again.
+ */
+@Composable
+private fun SealRow(state: BtUiState, onEvent: (Ev) -> Unit) {
+    val typed = state.sealText
+    val inUse = state.prefs.sealName
+    val shown = typed.ifEmpty { SealName.DEFAULT }
+    val art by produceState<ImageBitmap?>(null, shown) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val face = SealMaker.face(shown)
+            if (face.isEmpty()) null else runCatching {
+                val px = 144
+                android.graphics.Bitmap.createBitmap(SealStamp.art(face, px, SealName.EXTENT, SealName.FILL), px, px, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Row(Modifier.fillMaxWidth().probe("seal_row"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(6.dp)).background(BtColors.Paper).probe("seal_preview"), contentAlignment = Alignment.Center) {
+            art?.let { Image(bitmap = it, contentDescription = rs(R.string.seal_preview, shown), modifier = Modifier.size(56.dp)) }
+        }
+        TextField(
+            value = typed,
+            onValueChange = { onEvent(Ev.SealText(it)) },
+            modifier = Modifier.weight(1f).heightIn(min = 64.dp).probe("seal_input"),
+            singleLine = true,
+            placeholder = { Text(rs(R.string.seal_placeholder), style = BtType.bodySmall) },
+        )
+        Key(rs(if (state.sealBusy) R.string.seal_busy else R.string.seal_apply), "seal_apply", KeyKind.PRIMARY, enabled = !state.sealBusy && typed != inUse) { onEvent(Ev.SealApply) }
     }
 }

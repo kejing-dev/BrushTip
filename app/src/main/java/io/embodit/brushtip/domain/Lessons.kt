@@ -81,9 +81,9 @@ object Lessons {
         "basics",
         listOf(
             Item.stroke(0, "一", 0), Item.stroke(1, "十", 1), Item.stroke(2, "人", 0), Item.stroke(3, "人", 1),
-            Item.stroke(4, "主", 0), Item.stroke(5, "地", 2), Item.stroke(6, "小", 0), Item.stroke(7, "口", 1),
-            Item.stroke(8, "又", 0), Item.stroke(9, "安", 2), Item.stroke(10, "月", 1), Item.stroke(11, "长", 2),
-            Item.stroke(12, "儿", 1), Item.stroke(13, "代", 3), Item.stroke(14, "心", 1),
+            Item.stroke(4, "方", 0), Item.stroke(5, "地", 2), Item.stroke(6, "可", 4), Item.stroke(7, "日", 1),
+            Item.stroke(8, "名", 1), Item.stroke(9, "安", 2), Item.stroke(10, "月", 1),
+            Item.stroke(12, "也", 2), Item.stroke(13, "成", 3), Item.stroke(14, "思", 6),
         ),
         Speed.SLOW,
     )
@@ -92,7 +92,7 @@ object Lessons {
     private val BASIC_NAMES: List<Pair<String, String>> = listOf(
         "横" to "horizontal", "竖" to "vertical", "撇" to "sweep left", "捺" to "sweep right",
         "点" to "dot", "提" to "rise", "竖钩" to "vertical hook", "横折" to "horizontal turn",
-        "横撇" to "horizontal, sweep left", "横钩" to "horizontal hook", "横折钩" to "horizontal turn hook", "竖提" to "vertical, rise",
+        "横撇" to "horizontal, sweep left", "横钩" to "horizontal hook", "横折钩" to "horizontal turn hook",
         "竖弯钩" to "vertical bend hook", "斜钩" to "slanted hook", "卧钩" to "lying hook",
     )
 
@@ -104,37 +104,35 @@ object Lessons {
 
     private fun chars(id: String, text: String, school: String? = null) = LessonSet(id, text.map { Item.char(it.toString()) }, school = school)
 
-    /** The general sets, easy to hard. A character appears in one set only, so item ids are unique across [ALL]. */
+    /**
+     * The general sets, easy to hard (v0.3). Every character is on all four schools' steles (颜勤礼碑 or 多宝塔碑 /
+     * 玄秘塔碑 / 九成宫醴泉铭 / 胆巴碑) in its usual form, so whichever school is picked it is that stele's own character
+     * (RubbingsTest). A character appears in one set only, so item ids are unique across [ALL].
+     */
     val GENERAL: List<LessonSet> = listOf(
         BASICS,
-        chars("count", "一二三十工土王干上正"),
-        chars("people", "人大天口中手太夫合史"),
-        chars("nature", "山水日月木石田禾竹雨"),
-        chars("yong", "永小心火文才示衣求冰"),
-        chars("daily", "了不我你他也好在的是"),
-        chars("door", "春安和乐福吉平喜祥家"),
-        // 千字文: 天地玄黄 宇宙洪荒 日月盈昃 辰宿列张 寒来暑往 秋收冬藏 (the characters not used by another set)
-        chars("thousand", "宇宙洪荒辰宿列寒来秋收冬"),
+        chars("count", "一三五十上下中王士田"),
+        chars("people", "人大天夫太子也不在方"),
+        chars("nature", "日月山金出生地海来可"),
+        chars("daily", "是我其如事者至相思理"),
+        chars("door", "安福家善光有名言成道"),
     )
 
     /**
-     * Classic steles: characters that occur in the stele's own text and are written the same in simplified and
-     * traditional Chinese, each set drawn with its school's rules. No rubbing and no font outline is shipped; the
-     * outlines are computed from the Make Me a Hanzi medians like everything else.
+     * Classic steles: characters cut from public-domain scans of the stele itself (tools/rubbings/<id>/index.json names
+     * the edition and the scan). 三门记 is not here: the only public-domain scan is a Meiji-era Japanese recut.
      */
     val STELES: List<LessonSet> = listOf(
-        // 颜真卿《多宝塔碑》 752: 大唐西京千福寺多宝佛塔感应碑文 … 妙法莲华诸佛之秘藏也
-        chars("duobao", "千多寺西京佛法妙唐塔感", "yan"),
-        // 颜真卿《颜勤礼碑》 779: 唐故秘书省著作郎夔州都督府长史上护军颜君神道碑 … 君讳勤礼字敬
-        chars("qinli", "作君州字故省府神都道著", "yan"),
-        // 柳公权《玄秘塔碑》 841: 唐故左街僧录内供奉三教谈论引驾大德安国寺上座赐紫大达法师玄秘塔碑铭并序
-        chars("xuanmi", "左玄引序奉供座秘街紫德", "liu"),
-        // 欧阳询《九成宫醴泉铭》 632: 维贞观六年孟夏之月皇帝避暑乎九成之宫 … 高阁周建
-        chars("jiucheng", "之九六成年泉夏皇帝高暑", "ou"),
-        // 赵孟頫《胆巴碑》 1316: 大元敕赐龙兴寺大觉普慈广照无上帝师之碑 … 皇帝即位之元年有诏 … 敕臣孟頫为文并书刻石
-        chars("danba", "元臣有位名言定刻普照慈碑", "zhao"),
-        // 赵孟頫《玄妙观重修三门记》 c. 1302-03: 天地阖辟运乎鸿枢而乾坤为之户日月出入经乎黄道而卯酉为之门 … 外则周垣之联属灵星之横陈
-        chars("sanmen", "入出而乎外地坤卯酉星乾象", "zhao"),
+        // 颜真卿《多宝塔碑》 752，明拓本 · 故宫博物院藏
+        chars("duobao", "千多寺西佛法妙塔感花", "yan"),
+        // 颜真卿《颜勤礼碑》 779，初拓本
+        chars("qinli", "作君州字故省府神都著", "yan"),
+        // 柳公权《玄秘塔碑》 841，整拓本
+        chars("xuanmi", "左玄引序奉供座秘街紫清", "liu"),
+        // 欧阳询《九成宫醴泉铭》 632，宋拓本 · 台北故宫博物院藏（高 is carved 髙）
+        chars("jiucheng", "之九六年泉夏皇帝高暑", "ou"),
+        // 赵孟頫《帝师胆巴碑》 1316，墨迹卷 · 故宫博物院藏
+        chars("danba", "元臣位定刻普照慈碑土", "zhao"),
     )
 
     val SETS: List<LessonSet> = GENERAL + STELES
@@ -167,6 +165,31 @@ object Lessons {
         val cx = (minX + maxX) / 2
         val cy = (minY + maxY) / 2
         return GlyphData(g.ch, listOf(m.map { Pt(512 + (it.x - cx) * k, 388 + (it.y - cy) * k) }))
+    }
+
+    /** The stele a lesson set is cut from (its id), or null for the general sets. */
+    fun steleOf(item: Item): String? = setOf(item)?.id?.takeIf { it in Rubbings.ALL_STELES }
+
+    /**
+     * The rubbing an item shows in [school] (v0.3), or null when no stele of that school has the character (写任意字
+     * only; RubbingsTest checks every lesson item). A single stroke ([BASICS]) is cut out of its character's rubbing
+     * and centred / enlarged like [isolate], using the ink's own box.
+     */
+    fun rubbingFor(item: Item, rubbings: Rubbings, school: School): RubbingGlyph? {
+        val r = rubbings.find(item.ch, school.id, steleOf(item)) ?: return null
+        val i = item.strokeOf ?: return r
+        val s = r.strokes.getOrNull(i) ?: return null
+        val all = s.polys.flatten().ifEmpty { s.median }
+        val minX = all.minOf { it.x }
+        val maxX = all.maxOf { it.x }
+        val minY = all.minOf { it.y }
+        val maxY = all.maxOf { it.y }
+        val size = max(max(maxX - minX, maxY - minY), 1.0)
+        val k = min(3.0, 0.86 * 1024 / size).coerceAtLeast(1.0)
+        val cx = (minX + maxX) / 2
+        val cy = (minY + maxY) / 2
+        fun t(p: Pt) = Pt(512 + (p.x - cx) * k, 388 + (p.y - cy) * k)
+        return RubbingGlyph(r.ch, r.stele, listOf(RubbingStroke(s.polys.map { it.map(::t) }, s.median.map(::t))))
     }
 
     /** The glyph an item shows. */

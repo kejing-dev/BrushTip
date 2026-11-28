@@ -609,7 +609,7 @@ class BtScene {
     private fun writing(s: BtUiState, f: PaperFrame, g: CellGrid, now: Long, dt: Double, show: Boolean) {
         val b = brush ?: return
         val welcome = s.screen == Screen.WELCOME
-        val item = if (welcome) Item.char("永") else s.item
+        val item = if (welcome) Item.char("大") else s.item
         val playing = welcome || s.screen == Screen.PRACTICE
         if (!show || item == null) {
             b.show(show && item == null && s.screen != Screen.PAPER_THERE)

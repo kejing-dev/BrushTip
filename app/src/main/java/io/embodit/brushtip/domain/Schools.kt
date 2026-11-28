@@ -82,10 +82,12 @@ data class School(
     val hookLen: Double = 1.0,
 ) {
     companion object {
-        val YAN = School("yan", 54.0, 118.0, 88.0, 132.0, 116.0, 86.0, 1.03, 1.0, 0.94, -0.03, 16.0, Cap.ROUND, 1.12, 0.84, 1.0,
+        // v0.2.3 (user 2026-11-19 "字有点扁，不正宗"): Yan no longer widened (the Yan Qinli rubbing is upright, not broad) and
+        // Zhao only slightly flatter (x1.04 / x0.96, was x1.14 / x0.82 after both transforms).
+        val YAN = School("yan", 54.0, 118.0, 88.0, 132.0, 116.0, 86.0, 1.0, 1.0, 0.94, -0.03, 16.0, Cap.ROUND, 1.12, 0.84, 1.0,
             doubleArrayOf(0.1, 0.2), doubleArrayOf(0.14, 0.46), doubleArrayOf(0.55, 0.85), 0.14, 0.9, 0.82, 0.75, 1.6, 3, 1.14, false,
             SchoolMotion(SchoolMotion.Entry.CANG, 1.15, 0.82, 1.5, 25.0, 120.0, 0.16, 55.0, 75.0),
-            Structure(1.06, 0.97, 0.9, -0.01, 14.0, 1.0, -8.0), 0.9)
+            Structure(1.0, 1.0, 0.9, -0.01, 14.0, 1.0, -8.0), 0.9)
         val LIU = School("liu", 42.0, 86.0, 78.0, 104.0, 88.0, 70.0, 0.96, 1.03, 1.1, 0.02, -3.0, Cap.SQUARE, 1.3, 0.82, 0.9,
             doubleArrayOf(0.12, 0.26), doubleArrayOf(0.3, 0.3), doubleArrayOf(0.32, 0.6), 0.24, 2.2, 0.8, 1.0, 1.0, 0, 0.98, true,
             SchoolMotion(SchoolMotion.Entry.CANG, 0.85, 1.05, 0.9, 25.0, 120.0, 0.08, 80.0, 95.0),
@@ -94,10 +96,10 @@ data class School(
             doubleArrayOf(0.03, 0.08), doubleArrayOf(0.08, 0.12), doubleArrayOf(0.3, 0.55), 0.08, 1.5, 0.7, 1.3, 1.1, 1, 0.92, true,
             SchoolMotion(SchoolMotion.Entry.QIE, 0.3, 0.95, 0.8, 25.0, 120.0, 0.08, 65.0, 85.0),
             Structure(0.86, 1.04, 1.03, 0.08, -14.0, 1.1, 22.0), 0.8)
-        val ZHAO = School("zhao", 58.0, 70.0, 70.0, 96.0, 84.0, 66.0, 1.04, 0.95, 1.0, 0.01, 4.0, Cap.POINT, 1.0, 0.8, 0.9,
+        val ZHAO = School("zhao", 58.0, 70.0, 70.0, 96.0, 84.0, 66.0, 1.0, 1.0, 1.0, 0.01, 4.0, Cap.POINT, 1.0, 0.8, 0.9,
             doubleArrayOf(0.0, 0.04), doubleArrayOf(0.02, 0.1), doubleArrayOf(0.5, 0.7), 0.06, 1.1, 0.7, 1.5, 1.25, 6, 1.1, false,
             SchoolMotion(SchoolMotion.Entry.LU, 0.0, 1.25, 0.5, 14.0, 170.0, 0.03, 75.0, 100.0),
-            Structure(1.1, 0.86, 0.97, 0.06, 5.0, 0.96, -14.0), 1.1)
+            Structure(1.04, 0.96, 0.97, 0.06, 5.0, 0.96, -14.0), 1.1)
 
         val ALL = listOf(YAN, LIU, OU, ZHAO)
 
@@ -557,6 +559,27 @@ object SchoolShapes {
     }
 
     /** Debug / tests: the kind string per stroke, e.g. ["H", "HVK"]. */
+    /**
+     * v0.3: a rubbing character ([RubbingGlyph]). The outlines are the rubbing's own ink, untouched; the median is the
+     * skeleton fitted onto that ink. The stroke kinds, joints and the 悬针 flag come from [skeleton] (the same item
+     * styled from its Make Me a Hanzi medians, with the hand corrections): they are properties of the character, and
+     * reading them off a hand-written line that wavers would mislabel a quarter of the strokes. Joints are fractions of
+     * the stroke's length, so they carry over to the fitted median.
+     */
+    fun fromRubbing(r: RubbingGlyph, skeleton: StyledGlyph): StyledGlyph {
+        val strokes = r.strokes.mapIndexed { si, rs ->
+            val k = skeleton.strokes.getOrNull(si)
+            StyledStroke(
+                polys = rs.polys.map { poly -> orient(poly.map { Pt(it.x, 900 - it.y) }).map { Pt(it.x, 900 - it.y) } },
+                median = rs.median,
+                kinds = k?.kinds ?: listOf(SegKind.H),
+                joints = k?.joints ?: emptyList(),
+                needle = k?.needle ?: false,
+            )
+        }
+        return StyledGlyph(skeleton.schoolId, strokes)
+    }
+
     fun kindStrings(g: StyledGlyph): List<String> = g.strokes.map { s -> s.kinds.joinToString("") { it.name } }
 
     /** Width of the stroke at an outline polygon set crossing (for tests): the longest horizontal / vertical chord. */

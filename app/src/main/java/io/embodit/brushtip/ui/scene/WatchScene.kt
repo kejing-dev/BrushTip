@@ -35,6 +35,7 @@ import io.embodit.brushtip.domain.WatchSession
 import io.embodit.brushtip.domain.WatchView
 import io.embodit.brushtip.domain.WatchViews
 import io.embodit.brushtip.domain.ink.InkCanvas
+import io.embodit.brushtip.domain.ink.SealName
 import io.embodit.brushtip.platform.BtLog
 import io.embodit.brushtip.ui.BtController
 import io.embodit.brushtip.ui.BtUiState
@@ -270,11 +271,11 @@ internal class WatchScene(
         val canvas = se.canvas
         scope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val argb = withContext(Dispatchers.Default) { canvas.snapshotArgb() }
+            val (argb, plain) = withContext(Dispatchers.Default) { canvas.snapshotArgb() to canvas.snapshotArgb(withSeal = false) }
             // a replay in between cleared the sheet: that picture is not the finished work any more
             if (se.player.inkEpoch != epoch) return@launch BtLog.i("WATCH sheet done ${item.id}: replayed before the snapshot, not saved")
             BtLog.i("WATCH sheet done ${item.id} school=${school.id} snapshot=${SystemClock.elapsedRealtime() - t0} ms ink=${canvas.inkPixelCount()} seal=${canvas.sealPixelCount()}")
-            BtController.onWatchSheetDone(item.ch, school.id, item.id, argb, canvas.sizePx)
+            BtController.onWatchSheetDone(item.ch, school.id, item.id, argb, canvas.sizePx, plain)
         }
     }
 
@@ -307,7 +308,7 @@ internal class WatchScene(
         BtLog.i("WATCH start $k")
         job = scope.launch {
             // off the main thread: the outlines, the 120 Hz timeline and the 960 px canvas with its paper fibres
-            class Made(val tl: io.embodit.brushtip.domain.Timeline, val canvas: InkCanvas, val seal: List<FloatArray>, val tlMs: Long, val cvMs: Long)
+            class Made(val tl: io.embodit.brushtip.domain.Timeline, val canvas: InkCanvas, val seal: List<FloatArray>, val shapes: List<io.embodit.brushtip.domain.ink.StrokeTemplate?>, val tlMs: Long, val cvMs: Long)
             val sx = if (hand == Hand.LEFT) -1.0 else 1.0
             val pool = PerfAnchor(POOL_X_MM * sx, POOL_Z_MM, Performer.POOL.y)
             val rest = PerfAnchor(REST_TIP_X_MM, REST_Z_MM, REST_Y_MM)
@@ -315,11 +316,14 @@ internal class WatchScene(
                 val a = SystemClock.elapsedRealtime()
                 val styled = Content.styled(item, school) ?: return@withContext null
                 val ch = if (item.isStroke) item.id else item.ch
-                val tl = Performer.build(Performer.fromStyled(styled, Performer.specsFor(ch, styled)), ch, school.id, pool, rest)
+                val inputs = Performer.fromStyled(styled, Performer.specsFor(ch, styled))
+                val tl = Performer.build(inputs, ch, school.id, pool, rest)
                 val b = SystemClock.elapsedRealtime()
                 val canvas = InkCanvas()
-                val seal = Content.styled(Item.char("永"), School.YAN)?.let { WatchSession.sealPolys(it) } ?: emptyList()
-                Made(tl, canvas, seal, b - a, SystemClock.elapsedRealtime() - b)
+                val seal = io.embodit.brushtip.ui.SealMaker.face()
+                // the ink is the copybook character itself: each stroke's outline, shown as the tip passes (v0.3.1)
+                val shapes = WatchSession.templates(canvas, inputs)
+                Made(tl, canvas, seal, shapes, b - a, SystemClock.elapsedRealtime() - b)
             }
             if (made == null) {
                 BtLog.w("WATCH $k: no outline, nothing to show")
@@ -354,7 +358,7 @@ internal class WatchScene(
             r.addChild(g)
             grab = g
             buildMs = SystemClock.elapsedRealtime() - b0
-            session = WatchSession(made.tl, made.canvas, made.seal)
+            session = WatchSession(made.tl, made.canvas, made.seal, templates = made.shapes, sealExtentMm = SealName.EXTENT, sealFill = SealName.FILL)
             readyMs = SystemClock.elapsedRealtime() - t0
             BtLog.i("WATCH ready $k frames=${made.tl.size} strokes=${made.tl.strokes.size} timeline=${timelineMs}ms canvas=${canvasMs}ms entities=${buildMs}ms total=${readyMs}ms")
             loadProps(r, k, sx.toFloat())
