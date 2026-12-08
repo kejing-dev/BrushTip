@@ -45,6 +45,9 @@ hand gestures** (截图和演示视频是在模拟器里用调试命令驱动拍
 
 ## Install 安装
 
+v0.2.2 is a pre-release: it passed QA in the PICO emulator and has **not yet been verified on a headset**.
+v0.2.2 为预发布版：模拟器 QA 通过，真机未验证。
+
 Download `BrushTip-v0.2.2.apk` from the [v0.2.2 release](https://github.com/kejing-dev/BrushTip/releases/tag/v0.2.2)
 (an unsigned `assembleRelease` build for store re-signing; for a headset, build and sign your own debug APK, see `AGENTS.md`).
 
